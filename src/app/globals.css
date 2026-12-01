@@ -32,6 +32,7 @@
   --card-shadow: none;
   --chip-solid: #141418; /* opaque chip fill, so stacked chips don't show through */
   --sidebar: #09090b;
+  --workspace-gutter: #131315;
   --sidebar-border: rgba(255, 255, 255, 0.15);
   --accent-violet: #8b5cf6;
   --accent-blue: #3b82f6;
@@ -47,24 +48,24 @@
 }
 
 :root.light {
-  /* Clean white-card system: zinc page, white cards, hairline borders, soft shadow */
-  --background: #f4f4f5;          /* zinc-100 page */
-  --foreground: #18181b;          /* zinc-900 text */
-  --text-strong: #18181b;         /* zinc-900 */
-  --text-body: #3f3f46;           /* zinc-700 */
-  --text-muted: #71717a;          /* zinc-500 */
+  /* Blue-slate surfaces, navy text and indigo selection states. */
+  --background: #f1f5fb;
+  --foreground: #152642;
+  --text-strong: var(--foreground);
+  --text-body: #30445f;
+  --text-muted: #4e607b;
   --card: #ffffff;
-  --card-border: #d4d4d8;         /* zinc-300 (Darker border) */
+  --card-border: #bdcde1;
   --card-border-width: 1px;
   --card-shadow: none;
-  --surface-inset: #fafafa;       /* zinc-50: rows and inner boxes inside cards */
-  --surface-inset-border: #e4e4e7; /* zinc-200 */
+  --surface-inset: #f3f7fc;
+  --surface-inset-border: #d5e0ed;
   --surface-inset-border-width: 1px;
-  --surface-raised: #ffffff;
-  --surface-hover: #f4f4f5;
-  --chip-solid: #ffffff;
-  --icon-surface: #ffffff;
-  --icon-ring: #d4d4d8;           /* zinc-300 */
+  --surface-raised: var(--card);
+  --surface-hover: #eaf1fc;
+  --chip-solid: var(--card);
+  --icon-surface: #f8faff;
+  --icon-ring: var(--card-border);
   --metric-group-bg: transparent;
   --metric-group-border: transparent;
   --panel-group-bg: var(--card);
@@ -76,16 +77,24 @@
   --log-row-border: var(--surface-inset-border);
   --log-row-open-border: var(--card-border);
   --log-icon-bg: var(--icon-surface);
-  --chip-bg: #ffffff;
-  --chip-fg: #71717a;
-  --field-border: #d4d4d8;        /* zinc-300 */
-  --divider: #e4e4e7;             /* zinc-200 */
-  --sidebar: #f4f4f5;
-  --sidebar-border: #d4d4d8;      /* zinc-300 */
-  --accent-violet: #7c3aed;
-  --accent-blue: #2563eb;
-  --surface-popover: #ffffff;
-  --skeleton: #e4e4e7;
+  --chip-bg: var(--card);
+  --chip-fg: var(--text-muted);
+  --field-border: #8296b1;
+  --divider: #d8e2ef;
+  --sidebar: #A9A9A9;
+  --workspace-gutter: var(--sidebar);
+  --sidebar-border: #b9c9df;
+  --accent-violet: #4e46bc;
+  --accent-blue: #1c55a6;
+  --surface-popover: var(--card);
+  --skeleton: var(--surface-inset-border);
+  --sidebar-hover: color-mix(in srgb, var(--sidebar) 76%, white);
+  --selection-bg: #d5def9;
+  --selection-text: #342a90;
+  --selection-border: #a5b2e4;
+  --filter-capsule-bg: var(--selection-bg);
+  --filter-capsule-border: var(--selection-border);
+  --table-header: #e9eff8;
 }
 
 @theme {
@@ -151,7 +160,7 @@ body {
 
 /* Light Theme Intelligent Text Color Mapping */
 .light {
-  color: #0f172a;
+  color: var(--foreground);
 }
 .light [class*="text-zinc-200"],
 .light [class*="text-zinc-300"],
@@ -171,10 +180,10 @@ body {
 }
 
 .light .activation-token {
-  color: #1e293b !important;
+  color: var(--text-strong) !important;
 }
 
-/* Light theme surfaces: gray page, lighter gray cards, thick white borders, no shadows */
+/* Light theme inset surfaces and borders for legacy utility classes. */
 .light [class*="bg-white/"]:not(input):not(select):not(textarea) {
   background-color: var(--surface-inset) !important;
 }
@@ -269,13 +278,13 @@ body {
 }
 
 .light .active-tab-text {
-  color: #0f172a !important;
+  color: var(--selection-text) !important;
 }
 .light .inactive-tab-text {
-  color: #64748b !important;
+  color: var(--text-muted) !important;
 }
 .light .active-tab-line {
-  background-color: #0f172a !important;
+  background-color: var(--accent-violet) !important;
 }
 
 
@@ -408,6 +417,9 @@ body {
   padding-top: 4px;
   padding-left: 10px;
 }
+.light .app-sidebar .sidebar-tree {
+  --tree-line: #555555;
+}
 .sidebar-tree-item {
   position: relative;
   padding: 2px 0;
@@ -464,7 +476,7 @@ body {
 }
 
 .light .tab-header-border {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-bottom: 1px solid var(--divider) !important;
 }
 
 /* Faint background color on tab button hover */
@@ -475,15 +487,23 @@ body {
   background-color: rgba(255, 255, 255, 0.04) !important;
 }
 .light .tab-button-hover:hover {
-  background-color: rgba(0, 0, 0, 0.04) !important;
+  background-color: var(--surface-hover) !important;
 }
 
 /* Sidebar width — single source for the rail and the content offset beside it */
 /* Open (wide) by default; .sidebar-narrow is the collapsed icon rail. */
-:root { --sidebar-width: 164px; }
+:root {
+  --sidebar-width: 164px;
+  --sidebar-brand-height: 64px;
+}
 html.sidebar-narrow { --sidebar-width: 60px; }
-.app-sidebar { width: var(--sidebar-width); transition: width 0.2s ease; }
+.app-sidebar {
+  width: var(--sidebar-width);
+  background: var(--workspace-gutter);
+  transition: width 0.2s ease;
+}
 .app-content { margin-left: var(--sidebar-width); transition: margin-left 0.2s ease; }
+.light .app-content { background-color: #C0C0C0; }
 
 /* Wide sidebar — icon and name in one row, category titles on the left */
 .sidebar-row {
@@ -494,10 +514,19 @@ html.sidebar-narrow { --sidebar-width: 60px; }
 .sidebar-row-active,
 .sidebar-row-active:hover { background-color: rgba(255, 255, 255, 0.08); color: #ffffff; }
 .sidebar-row-active .sidebar-row-icon { color: var(--accent-violet); }
-.light .sidebar-row { color: #64748b; }
-.light .sidebar-row:hover { background-color: rgba(0, 0, 0, 0.04); color: #334155; }
+.light .sidebar-row { color: var(--text-body); }
+.light .app-sidebar {
+  --text-body: #000000;
+  --text-muted: var(--text-body);
+  --text-strong: var(--text-body);
+  --sidebar-border: #858b96;
+}
+.light .app-sidebar .sidebar-divider {
+  border-bottom-color: #000000;
+}
+.light .sidebar-row:hover { background-color: var(--sidebar-hover); color: var(--text-strong); }
 .light .sidebar-row-active,
-.light .sidebar-row-active:hover { background-color: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.light .sidebar-row-active:hover { background-color: var(--selection-bg); color: var(--text-body); box-shadow: 0 1px 3px rgb(37 52 111 / 12%); }
 
 /* Sidebar Rail — icon on top, name below; active item = white icon chip only */
 .sidebar-rail-item {
@@ -524,19 +553,21 @@ html.sidebar-narrow { --sidebar-width: 60px; }
 }
 
 .light .sidebar-rail-item {
-  color: #64748b; /* slate-500 */
+  color: var(--text-body);
 }
 .light .sidebar-rail-item:hover {
-  color: #334155; /* slate-700 */
+  color: var(--text-strong);
 }
 .light .sidebar-rail-item:hover .sidebar-rail-icon {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: var(--sidebar-hover);
 }
-.light .sidebar-rail-item-active {
-  color: #0f172a; /* slate-900 */
+.light .sidebar-rail-item-active,
+.light .sidebar-rail-item-active:hover {
+  color: var(--text-body);
 }
+.light .sidebar-rail-item-active .sidebar-rail-icon,
 .light .sidebar-rail-item-active:hover .sidebar-rail-icon {
-  background-color: #ffffff;
+  background-color: var(--selection-bg);
 }
 
 /* Light Theme Form Control Styling Overrides */
@@ -552,20 +583,20 @@ html.sidebar-narrow { --sidebar-width: 60px; }
 .light input::-webkit-input-placeholder,
 .light input::-moz-placeholder,
 .light input:-ms-input-placeholder {
-  color: #6b7280 !important; /* Placeholders to gray */
+  color: var(--text-muted) !important;
   opacity: 1 !important;
 }
 
 .light option {
-  background-color: #ffffff !important;
-  color: #000000 !important;
+  background-color: var(--surface-popover) !important;
+  color: var(--foreground) !important;
 }
 
 .light select:focus,
 .light input:focus,
 .light textarea:focus {
   border-color: var(--accent-violet) !important;
-  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-violet) 15%, transparent) !important;
 }
 
 
@@ -668,8 +699,8 @@ select option {
   box-shadow: var(--card-shadow);
 }
 .light .glass-interactive:hover {
-  border-color: #d4d4d8;
-  box-shadow: 0 4px 12px rgba(24, 24, 27, 0.06);
+  border-color: var(--card-border);
+  box-shadow: 0 4px 12px rgb(21 38 66 / 6%);
 }
 /* Stat row: no outer panel, separate white cards */
 .light .metric-group {
@@ -724,14 +755,30 @@ select option {
 .light .log-row > div > div > .metric-icon {
   background: var(--log-icon-bg);
 }
-/* Sidebar active item: small white card */
+/* Sidebar states use the same indigo as filter navigation. */
 .light .sidebar-nav-item-active {
-  background-color: var(--card) !important;
-  box-shadow: 0 0 0 1px var(--card-border), var(--card-shadow);
+  background-color: var(--selection-bg) !important;
+  color: var(--selection-text);
+  box-shadow: 0 0 0 1px var(--selection-border), var(--card-shadow);
 }
 .light .sidebar-nav-item:hover {
-  background-color: rgba(24, 24, 27, 0.04) !important;
+  background-color: var(--sidebar-hover) !important;
 }
+
+.light .data-table-rich th,
+.light .ui-table thead th {
+  background-color: var(--table-header);
+  color: var(--text-body);
+}
+
+.light :is(.text-emerald-400, .text-emerald-500, .text-emerald-600) { color: #05634e; }
+.light :is(.text-teal-400, .text-teal-500, .text-teal-600) { color: #08636b; }
+.light :is(.text-amber-400, .text-amber-500, .text-amber-600, .text-orange-400, .text-orange-500) { color: #82470a; }
+.light :is(.text-rose-400, .text-rose-500, .text-rose-600, .text-red-400, .text-red-500) { color: #a32648; }
+.light :is(.text-sky-400, .text-sky-500, .text-sky-600, .text-blue-400, .text-blue-500) { color: var(--accent-blue); }
+.light :is(.text-indigo-400, .text-indigo-500, .text-violet-400, .text-violet-500) { color: var(--accent-violet); }
+.light .bg-accent-violet.text-white { color: #ffffff !important; }
+.light .icon-btn-danger:hover:not(:disabled) { color: #a32648; }
 /* Modals and dark-hex surfaces */
 .light [class*="bg-[#0e0e12]"],
 .light [class*="bg-[#0c0c0e]"],
@@ -1131,6 +1178,7 @@ select option {
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
+
   /* StatChips row: fits normally; when too narrow the chips overlap like a stacked deck. */
   .stat-chips {
     display: flex;

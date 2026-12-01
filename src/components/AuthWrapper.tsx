@@ -297,7 +297,7 @@ export default function AuthWrapper({
             : ''
         } transition-all duration-700 ease-in-out`}
       >
-        {/* Wrap authenticated content in AuthProvider so Sidebar can call logout via useAuth() */}
+        {/* Provide logout to the authenticated workspace controls. */}
         <AuthProvider onLogout={handleLogout}>
           {children}
         </AuthProvider>

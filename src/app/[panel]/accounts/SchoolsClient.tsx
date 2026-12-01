@@ -2,7 +2,6 @@
 
 import React, { useState, useTransition, useCallback } from 'react';
 import { 
-  Search,
   Plus,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ChevronRight,
@@ -12,6 +11,7 @@ import {
   X
 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import FilterBar, { FilterSearch } from '@/components/FilterBar';
 import EntityAvatar from '@/components/EntityAvatar';
 import StatusBadge from '@/components/StatusBadge';
 import Link from '@/components/PanelLink';
@@ -86,34 +86,25 @@ export default function SchoolsClient({ initialSchools, tabsNode }: SchoolsClien
   };
 
   return (
-    <div className="space-y-4 relative">
+    <div className="space-y-[14px] relative">
         <AccountKeysModal target={keysTarget} onClose={() => setKeysTarget(null)} />
         <FormModal open={showAdd} onClose={closeAdd}>
             <NewSchoolForm onClose={closeAdd} />
         </FormModal>
       {/* Directory Table */}
-            <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 w-full border-b border-sidebar-border">
-                {tabsNode}
-                <div className="flex items-center gap-2 w-full xl:w-auto mb-1">
-                    <div className="relative flex-1 xl:w-[260px]">
-                        <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
-                        <input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search schools…"
-                            className="bare-input w-full pl-8 pr-2 py-1.5 bg-transparent text-xs text-foreground placeholder-zinc-500 focus:outline-none"
-                        />
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setShowAdd(true)}
-                        className="btn btn-secondary !h-8 !px-3 !text-xs shrink-0 whitespace-nowrap"
-                    >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add School
-                    </button>
-                </div>
-            </div>
+            <FilterBar tabs={tabsNode}>
+                <FilterSearch value={search} onChange={setSearch} placeholder="Search schools…" />
+                <button
+                    type="button"
+                    onClick={() => setShowAdd(true)}
+                    className="btn btn-secondary"
+                    aria-label="Add School"
+                    title="Add School"
+                >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span className="@max-[440px]:hidden">Add School</span>
+                </button>
+            </FilterBar>
       <GlassCard className="!p-0">
         <TableScroll>
           <table className="data-table data-table-rich">

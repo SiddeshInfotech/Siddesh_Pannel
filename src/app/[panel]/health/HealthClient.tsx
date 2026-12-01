@@ -3,6 +3,7 @@
 // Operations Center UI. Every number shows where it came from; anything without data reads
 // "Not available" — never a placeholder value. Polls one summary action every 30 s (no
 // per-browser provider calls; providers are synced by the backend cron).
+import TableScroll from '@/components/TableScroll';
 import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { HeartPulse, RefreshCw, Search, ShieldAlert, X } from 'lucide-react';
@@ -15,7 +16,7 @@ import { HEALTH_TAB_HELP, HELP } from '@/lib/diagnostics/help';
 import * as A from './actions';
 import { usePanelPath } from '@/lib/usePanelPath';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
+import FilterBar, { FilterSearch, FloatingTabs } from '@/components/FilterBar';
 // recharts is loaded only when a chart is drawn, not with the page.
 const ActivityChart = dynamic(() => import('./ActivityChart'), { ssr: false, loading: () => <div className="h-full rounded-lg bg-white/5 animate-pulse" /> });
 
@@ -62,8 +63,8 @@ const activityUrl = (toPanel: (p: string) => string, win: string, product: strin
   toPanel(`/api/ops/activity?${new URLSearchParams({ window: win, ...(product ? { product } : {}) })}`);
 const Err = ({ e }: { e: string | null }) => (e ? <GlassCard><p className="text-xs text-rose-400 flex items-center gap-2"><ShieldAlert className="w-4 h-4" />{e}</p></GlassCard> : null);
 const Table = ({ head, rows, onRow, rowClass }: { head: string[]; rows: React.ReactNode[][]; onRow?: (i: number) => void; rowClass?: (i: number) => string }) => (
-  <div className="overflow-x-auto"><table className="data-table text-xs w-full"><thead><tr>{head.map((h, k) => <th key={`${h}${k}`}>{h}</th>)}</tr></thead>
-    <tbody>{rows.length ? rows.map((r, i) => <tr key={i} onClick={onRow && (() => onRow(i))} className={`${onRow ? 'cursor-pointer hover:bg-white/5' : ''} ${rowClass?.(i) ?? ''}`}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>) : <tr><td colSpan={head.length} className="text-center text-zinc-500 py-4">No data</td></tr>}</tbody></table></div>
+  <TableScroll className=""><table className="data-table text-xs w-full"><thead><tr>{head.map((h, k) => <th key={`${h}${k}`}>{h}</th>)}</tr></thead>
+    <tbody>{rows.length ? rows.map((r, i) => <tr key={i} onClick={onRow && (() => onRow(i))} className={`${onRow ? 'cursor-pointer hover:bg-white/5' : ''} ${rowClass?.(i) ?? ''}`}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>) : <tr><td colSpan={head.length} className="text-center text-zinc-500 py-4">No data</td></tr>}</tbody></table></TableScroll>
 );
 
 export default function HealthClient({ products }: { products: { value: string; label: string; group?: string }[] }) {
@@ -83,23 +84,24 @@ export default function HealthClient({ products }: { products: { value: string; 
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30_000); return () => clearInterval(t); }, []);
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center flex-wrap gap-3">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2"><HeartPulse className="w-6 h-6" /> Operations Center</h2>
-        <div className="flex flex-wrap gap-2 text-xs w-full sm:w-auto">
-          <Sel w="w-full sm:w-72" value={product} onChange={setProduct} options={[{ value: '', label: 'All Products' }, ...products]} />
+    <div className="space-y-[14px] max-w-7xl mx-auto">
+      <div className="flex flex-col gap-3">
+        <div className="flex justify-between items-center flex-wrap gap-3">
+          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2"><HeartPulse className="w-6 h-6" /> Operations Center</h2>
+          <div className="flex flex-wrap gap-2 text-xs w-full sm:w-auto">
+            <Sel w="w-full sm:w-72" value={product} onChange={setProduct} options={[{ value: '', label: 'All Products' }, ...products]} />
+          </div>
         </div>
+        <FilterBar tabs={
+          <FloatingTabs label="Operations views" selected={tab}>
+            {TABS.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className="filter-tab" aria-pressed={tab === k}>{l}</button>)}
+          </FloatingTabs>
+        }>
+          {tab === 'overview' && updatedAt && <span className="whitespace-nowrap text-[11px] text-zinc-500 @max-[440px]:hidden">Updated {ago(updatedAt)} · auto 30 s</span>}
+          <button type="button" className="icon-btn size-[30px]!" title="Refresh" aria-label="Refresh" onClick={() => setRefresh((n) => n + 1)}><RefreshCw className="w-3.5 h-3.5" /></button>
+        </FilterBar>
       </div>
-      {/* items-end: tabs sit on the gray line (active = purple underline on it) even though the refresh button is taller. */}
-      <div className="flex items-end border-b border-sidebar-border">
-        <ScrollableTabs className="-mb-[1px] flex-1">
-          {TABS.map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={`filter-tab ${tab === k ? 'filter-tab-active' : ''}`}>{l}</button>)}
-        </ScrollableTabs>
-        <div className="ml-auto shrink-0 flex items-center gap-2 text-[11px] text-zinc-500 pb-1.5 pl-2">
-          {tab === 'overview' && updatedAt && <span>Updated {ago(updatedAt)} · auto 30 s</span>}
-          <button type="button" className="icon-btn" title="Refresh" onClick={() => setRefresh((n) => n + 1)}><RefreshCw className="w-3.5 h-3.5" /></button>
-        </div>
-      </div>
+
       {tab !== 'overview' && HEALTH_TAB_HELP[tab] && <p className="text-xs text-zinc-500 flex items-center gap-1"><InfoTip text={HEALTH_TAB_HELP[tab]} /> {HEALTH_TAB_HELP[tab]}</p>}
       {tab === 'overview' && <Overview product={product} onProduct={setProduct} refresh={refresh} onUpdated={setUpdatedAt} />}
       <div key={refresh} className="space-y-4">
@@ -277,7 +279,7 @@ function IncidentErrors({ rows }: { rows: any[] }) {
   return (
     <details open className="border border-sidebar-border">
       <summary className="cursor-pointer px-2 py-1.5 text-zinc-400">Errors ({rows.length >= 100 ? 'latest 100' : rows.length})</summary>
-      <div className="max-h-80 overflow-auto">
+      <TableScroll className="max-h-80 overflow-auto">
         <table className="w-full table-fixed text-left">
           {/* Fixed narrow columns; the message takes the rest of the width. */}
           <colgroup><col className="w-36" /><col className="w-48" /><col className="w-56" /><col className="w-16" /><col /><col className="w-32" /></colgroup>
@@ -293,7 +295,7 @@ function IncidentErrors({ rows }: { rows: any[] }) {
             </tr>
           ))}</tbody>
         </table>
-      </div>
+      </TableScroll>
     </details>
   );
 }
@@ -537,12 +539,18 @@ function DeviceLogs({ dev, onClose }: { dev: any; onClose: () => void }) {
         </div>
         <button type="button" className="icon-btn" title="Close" onClick={onClose}><X className="w-4 h-4" /></button>
       </div>
-      <ScrollableTabs>
-        {CATS.map((c) => (
-          <button key={c} className={`filter-tab ${category === c ? 'filter-tab-active' : ''}`} onClick={() => setCategory(c)}>
-            {c ? `${human(c)}${data?.byCategory?.[c] ? ` (${data.byCategory[c]})` : ''}` : 'All'}</button>))}
-        <div className="ml-auto"><SearchBox value={text} onChange={setText} placeholder="Search logs…" w="w-56" /></div>
-      </ScrollableTabs>
+      <FilterBar tabs={
+        <FloatingTabs label="Device log categories" selected={category}>
+          {CATS.map((c) => (
+            <button key={c} type="button" className="filter-tab" aria-pressed={category === c} onClick={() => setCategory(c)}>
+              {c ? human(c) : 'All'}
+              {c && data?.byCategory?.[c] ? <span className="filter-tab-count">{data.byCategory[c]}</span> : null}
+            </button>
+          ))}
+        </FloatingTabs>
+      }>
+        <FilterSearch value={text} onChange={setText} placeholder="Search logs" />
+      </FilterBar>
       {err ? <Err e={err} /> : !data ? <p className="text-zinc-500 py-6 text-center">Loading…</p> : (
         <>
           <Timeline entries={entries} empty={q || category ? 'No logs match.' : 'This device has not reported anything yet.'} />

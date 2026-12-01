@@ -157,17 +157,15 @@ export default async function AccountsPage(props: { searchParams: Promise<{ [key
   const totalParents = parentsData.length;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
-
-      <div className="space-y-4">
-        <div className="flex justify-between items-center gap-4 pb-2">
-          <h2 className="shrink-0 text-2xl font-bold text-foreground">Accounts</h2>
-          <StatChips>
-            <span className="stat-chip"><Building2 className="w-3.5 h-3.5 text-accent-violet" /> Vendors <span className="stat-chip-value">{totalVendors}</span></span>
-            <span className="stat-chip"><School className="w-3.5 h-3.5 text-sky-500" /> Schools <span className="stat-chip-value">{totalSchools}</span></span>
-            <span className="stat-chip"><Users className="w-3.5 h-3.5 text-emerald-500" /> Parents <span className="stat-chip-value">{totalParents}</span></span>
-          </StatChips>
-        </div>
+    <div className="mx-auto flex max-w-7xl flex-col gap-3">
+      <div className="flex justify-between items-center gap-4">
+        <h2 className="shrink-0 text-2xl font-bold text-foreground">Accounts</h2>
+        <StatChips>
+          <span className="stat-chip"><Building2 className="w-3.5 h-3.5 text-accent-violet" /> Vendors <span className="stat-chip-value">{totalVendors}</span></span>
+          <span className="stat-chip"><School className="w-3.5 h-3.5 text-sky-500" /> Schools <span className="stat-chip-value">{totalSchools}</span></span>
+          <span className="stat-chip"><Users className="w-3.5 h-3.5 text-emerald-500" /> Parents <span className="stat-chip-value">{totalParents}</span></span>
+        </StatChips>
+      </div>
 
       <DataTabs
         initialSchools={schoolsData}
@@ -175,7 +173,6 @@ export default async function AccountsPage(props: { searchParams: Promise<{ [key
         initialParents={parentsData}
         initialTab={(searchParams.tab === 'schools' || searchParams.tab === 'parents') ? searchParams.tab : 'vendors'}
       />
-      </div>
     </div>
   );
 }

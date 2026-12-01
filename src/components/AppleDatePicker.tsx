@@ -150,7 +150,7 @@ export default function AppleDatePicker({ value, onChange, placeholder = 'mm/dd/
         <button 
           type="button" 
           onClick={toggleOpen} 
-          className="icon-btn !w-8 !h-8"
+          className="icon-btn"
         >
           <CalendarIcon className="w-4 h-4" />
         </button>

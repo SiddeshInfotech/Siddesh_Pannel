@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Circle, Clock, Server, Search, Wifi, WifiOff, ShieldAlert, KeyRound,
+  Circle, Clock, Server, Wifi, WifiOff, ShieldAlert, KeyRound,
   CheckCircle2, AlertTriangle, X, CalendarX, Ban, Replace, Loader2, Info, Layers, ChevronDown,
 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
@@ -15,7 +15,7 @@ import { getKeyTimeline } from './actions';
 import { IST, SECURITY_EVENT_TYPES, humanDuration, type Device, type Ev, type KeyState } from './shared';
 import TableScroll from '@/components/TableScroll';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
+import FilterBar, { FilterSearch, FloatingTabs } from '@/components/FilterBar';
 import StatChips from '@/components/StatChips';
 // ── Key status + connection badges ──────────────────────────────────────────────────
 const KEY_STATE: Record<KeyState, { label: string; cls: string; help: string }> = {
@@ -262,9 +262,9 @@ export default function UpdateClient({
   }, [timeline, selectedDevice]);
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto text-foreground">
+    <div className="space-y-[14px] max-w-7xl mx-auto text-foreground">
 
-      <div className="flex flex-col gap-3 pb-2">
+      <div className="flex flex-col gap-3">
         <div className="flex justify-between items-center gap-4">
           <h2 className="shrink-0 text-2xl font-bold text-foreground">Update &amp; Online Sync</h2>
           <StatChips>
@@ -285,15 +285,15 @@ export default function UpdateClient({
           </StatChips>
         </div>
 
-        {/* Filter bar — same underlined tabs as Keys / Monitoring; search + legend on the right. */}
-        <div ref={filterBarRef} className="flex items-end justify-between gap-3 w-full border-b border-sidebar-border mt-2">
-          <ScrollableTabs className="-mb-[1px] flex-1" onScroll={() => setIsProductMenuOpen(false)}>
+        <FilterBar ref={filterBarRef} tabs={
+          <FloatingTabs label="Update filters" selected={productFilter === 'all' ? statusFilter : productFilter} menuOpen={isProductMenuOpen} onScroll={closeProductMenu}>
             {statusTabs.map((t) => (
               <button
                 key={t.value}
                 type="button"
                 onClick={() => { setStatusFilter(t.value); setProductFilter('all'); setPage(1); }}
-                className={`filter-tab ${statusFilter === t.value && productFilter === 'all' ? 'filter-tab-active' : ''}`}
+                aria-pressed={statusFilter === t.value && productFilter === 'all'}
+                className="filter-tab"
               >
                 {t.label}
                 <span className="filter-tab-count">{counts[t.value]}</span>
@@ -307,7 +307,8 @@ export default function UpdateClient({
                 aria-haspopup="menu"
                 aria-expanded={isProductMenuOpen}
                 onClick={() => setIsProductMenuOpen((v) => !v)}
-                className={`filter-tab ${productFilter !== 'all' ? 'filter-tab-active' : ''}`}
+                data-selected={productFilter !== 'all' || undefined}
+                className="filter-tab"
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>
@@ -328,31 +329,26 @@ export default function UpdateClient({
                 onSelect={(v) => { setProductFilter(v); setStatusFilter('all'); setPage(1); setIsProductMenuOpen(false); }}
               />
             </div>
-          </ScrollableTabs>
+          </FloatingTabs>
+        }>
 
-          <div className="flex items-center gap-2 shrink-0 mb-1">
-            <div className="relative w-40 sm:w-[260px]">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => { setQ(e.target.value); setPage(1); }}
-                placeholder="Search school, ID, or licence key…"
-                className="bare-input w-full pl-8 pr-2 py-1.5 bg-transparent text-xs text-foreground placeholder-zinc-500 focus:outline-none"
-              />
-            </div>
+            <FilterSearch
+              value={q}
+              onChange={(value) => { setQ(value); setPage(1); }}
+              placeholder="Search updates"
+              label="Search by school, ID, or licence key"
+            />
             <button
               type="button"
               onClick={() => setShowLegend((v) => !v)}
-              className={`icon-btn !w-7 !h-7 shrink-0 ${showLegend ? '!text-accent-violet !border-accent-violet/40' : ''}`}
+              className={`icon-btn size-[30px]! shrink-0 ${showLegend ? '!text-accent-violet !border-accent-violet/40' : ''}`}
               title="What do the statuses mean?"
               aria-label="What do the statuses mean?"
               aria-pressed={showLegend}
             >
               <Info className="w-3.5 h-3.5" />
             </button>
-          </div>
-        </div>
+        </FilterBar>
       </div>
 
       {/* Security alerts pop-up (opened by the "Security alerts" chip). */}
@@ -376,71 +372,73 @@ export default function UpdateClient({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="overflow-auto">
+          <div className="flex min-h-0 flex-col">
             {!securityAlertCount ? (
               <p className="text-sm text-zinc-500 text-center py-10">No security alerts.</p>
             ) : (
-              <table className="w-full table-fixed text-left text-xs">
-                <colgroup><col className="w-40" /><col className="w-48" /><col /><col className="w-40" /><col className="w-56" /><col className="w-24" /></colgroup>
-                <thead className="text-zinc-500 sticky top-0 bg-background">
-                  <tr>{['Time (IST)', 'Alert', 'What it means', 'Result', 'Device', ''].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {securityAlerts.map((e) => {
-                    const { label, Icon, tone } = eventStyle(e.type, e.detail);
-                    const reason = typeof e.detail?.reason === 'string' ? e.detail.reason
-                      : typeof e.detail?.reason_detail === 'string' ? e.detail.reason_detail : null;
-                    const count = typeof e.detail?.count === 'number' && e.detail.count > 1 ? e.detail.count : null;
-                    const appV = typeof e.detail?.app_version === 'string' ? e.detail.app_version : null;
-                    const code = typeof e.detail?.reason_code === 'string' ? e.detail.reason_code : null;
-                    const meaning = code ? ATTEST_REASON[code] : undefined;
-                    const blocked = e.detail?.action === 'REJECTED';
-                    const stage = typeof e.detail?.stage === 'string' ? STAGE_LABEL[e.detail.stage] ?? e.detail.stage : null;
-                    const model = typeof e.detail?.device_model === 'string' ? e.detail.device_model : null;
-                    const d = deviceFor(e.fingerprint);
-                    return (
-                      <tr key={e.id} className="border-t border-sidebar-border align-top">
-                        <td className="px-4 py-2 text-zinc-500 tabular-nums">
-                          {e.createdAt ? new Date(e.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST }) : '—'}
-                        </td>
-                        <td className={`px-4 py-2 font-semibold ${TONE[tone].text}`}>
-                          <span className="inline-flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 shrink-0" /> {label}</span>
-                          {count && <span className="ml-1 text-zinc-500 font-normal">×{count}</span>}
-                        </td>
-                        <td className="px-4 py-2 break-words">
-                          {meaning ? <>
-                            <span className={`inline-block mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${meaning.risk ? 'border-rose-500/40 text-rose-500' : 'border-amber-500/40 text-amber-600'}`}>
-                              {meaning.risk ? 'Possible tampering' : 'Not an attack'}
-                            </span>
-                            <div className="text-foreground">{meaning.text}</div>
-                            {reason && <div className="text-[10px] text-zinc-500 font-mono mt-0.5">{code} · {reason}</div>}
-                          </> : <span className="text-foreground">{reason ? (TAMPER_REASON[reason] ?? reason) : '—'}</span>}
-                        </td>
-                        <td className="px-4 py-2">
-                          {typeof e.detail?.action === 'string' ? (
-                            <span className={`font-semibold ${blocked ? 'text-rose-500' : 'text-amber-600'}`}>{blocked ? 'Blocked' : 'Allowed (logged only)'}</span>
-                          ) : <span className="text-zinc-500">—</span>}
-                          {stage && <div className="text-zinc-500">at {stage}</div>}
-                        </td>
-                        <td className="px-4 py-2 text-zinc-400">
-                          {d ? <>
-                            <div className="truncate text-foreground" title={d.schoolName}>{d.schoolName || '—'}</div>
-                            <div className="truncate" title={d.activationKey}>{d.productId ? productDisplayName(d.productId) : 'Unknown product'}{appV ? ` · v${appV}` : ''}</div>
-                            {model && <div className="truncate text-zinc-500">{model}</div>}
-                          </> : <span className="font-mono truncate block" title={e.fingerprint}>{e.fingerprint.slice(0, 12)}…</span>}
-                        </td>
-                        <td className="px-4 py-2 text-right">
-                          {d && (
-                            <button type="button" className="filter-tab" onClick={() => { setShowSecurity(false); if (selectedKeyId !== d.id) openKey(d); }}>
-                              Timeline
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <TableScroll className="overflow-auto">
+                <table className="w-full min-w-[920px] table-fixed text-left text-xs">
+                  <colgroup><col className="w-40" /><col className="w-48" /><col /><col className="w-40" /><col className="w-56" /><col className="w-24" /></colgroup>
+                  <thead className="text-zinc-500 sticky top-0 bg-background">
+                    <tr>{['Time (IST)', 'Alert', 'What it means', 'Result', 'Device', ''].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {securityAlerts.map((e) => {
+                      const { label, Icon, tone } = eventStyle(e.type, e.detail);
+                      const reason = typeof e.detail?.reason === 'string' ? e.detail.reason
+                        : typeof e.detail?.reason_detail === 'string' ? e.detail.reason_detail : null;
+                      const count = typeof e.detail?.count === 'number' && e.detail.count > 1 ? e.detail.count : null;
+                      const appV = typeof e.detail?.app_version === 'string' ? e.detail.app_version : null;
+                      const code = typeof e.detail?.reason_code === 'string' ? e.detail.reason_code : null;
+                      const meaning = code ? ATTEST_REASON[code] : undefined;
+                      const blocked = e.detail?.action === 'REJECTED';
+                      const stage = typeof e.detail?.stage === 'string' ? STAGE_LABEL[e.detail.stage] ?? e.detail.stage : null;
+                      const model = typeof e.detail?.device_model === 'string' ? e.detail.device_model : null;
+                      const d = deviceFor(e.fingerprint);
+                      return (
+                        <tr key={e.id} className="border-t border-sidebar-border align-top">
+                          <td className="px-4 py-2 text-zinc-500 tabular-nums">
+                            {e.createdAt ? new Date(e.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST }) : '—'}
+                          </td>
+                          <td className={`px-4 py-2 font-semibold ${TONE[tone].text}`}>
+                            <span className="inline-flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 shrink-0" /> {label}</span>
+                            {count && <span className="ml-1 text-zinc-500 font-normal">×{count}</span>}
+                          </td>
+                          <td className="px-4 py-2 break-words">
+                            {meaning ? <>
+                              <span className={`inline-block mb-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${meaning.risk ? 'border-rose-500/40 text-rose-500' : 'border-amber-500/40 text-amber-600'}`}>
+                                {meaning.risk ? 'Possible tampering' : 'Not an attack'}
+                              </span>
+                              <div className="text-foreground">{meaning.text}</div>
+                              {reason && <div className="text-[10px] text-zinc-500 font-mono mt-0.5">{code} · {reason}</div>}
+                            </> : <span className="text-foreground">{reason ? (TAMPER_REASON[reason] ?? reason) : '—'}</span>}
+                          </td>
+                          <td className="px-4 py-2">
+                            {typeof e.detail?.action === 'string' ? (
+                              <span className={`font-semibold ${blocked ? 'text-rose-500' : 'text-amber-600'}`}>{blocked ? 'Blocked' : 'Allowed (logged only)'}</span>
+                            ) : <span className="text-zinc-500">—</span>}
+                            {stage && <div className="text-zinc-500">at {stage}</div>}
+                          </td>
+                          <td className="px-4 py-2 text-zinc-400">
+                            {d ? <>
+                              <div className="truncate text-foreground" title={d.schoolName}>{d.schoolName || '—'}</div>
+                              <div className="truncate" title={d.activationKey}>{d.productId ? productDisplayName(d.productId) : 'Unknown product'}{appV ? ` · v${appV}` : ''}</div>
+                              {model && <div className="truncate text-zinc-500">{model}</div>}
+                            </> : <span className="font-mono truncate block" title={e.fingerprint}>{e.fingerprint.slice(0, 12)}…</span>}
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            {d && (
+                              <button type="button" className="filter-tab" onClick={() => { setShowSecurity(false); if (selectedKeyId !== d.id) openKey(d); }}>
+                                Timeline
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableScroll>
             )}
           </div>
         </FormModal>

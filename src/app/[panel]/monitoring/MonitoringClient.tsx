@@ -43,7 +43,7 @@ import { productFilterOptionsFor, UNRESOLVED_PRODUCT_FILTER_VALUE, isProductId, 
 import { tierStyle } from '@/lib/tierStyle';
 import TableScroll from '@/components/TableScroll';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
+import FilterBar, { FilterSearch, FloatingTabs } from '@/components/FilterBar';
 import StatChips from '@/components/StatChips';
 // Status column renders as an icon; the tooltip carries the word.
 const STATUS_ICON: Record<DeviceRow['status'], { Icon: React.ElementType; cls: string; label: string }> = {
@@ -391,10 +391,10 @@ export default function MonitoringClient({ initialDevices, totalDevicesCount, pa
   const pagedDevices = filteredDevices.slice(pageStart, pageStart + DEVICES_PER_PAGE);
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <div className="space-y-[14px] max-w-7xl mx-auto">
 
       {/* Header & Filters — Payments style */}
-      <div className="flex flex-col gap-3 pb-2">
+      <div className="flex flex-col gap-3">
         <div className="flex justify-between items-center gap-4">
           <h2 className="shrink-0 text-2xl font-bold text-foreground">Device Monitoring</h2>
           <StatChips>
@@ -404,14 +404,15 @@ export default function MonitoringClient({ initialDevices, totalDevicesCount, pa
           </StatChips>
         </div>
 
-        <div ref={filterBarRef} className="flex items-end justify-between gap-3 w-full border-b border-sidebar-border mt-2">
-          <ScrollableTabs className="-mb-[1px] flex-1" onScroll={() => setIsProductMenuOpen(false)}>
+        <FilterBar ref={filterBarRef} tabs={
+          <FloatingTabs label="Device filters" selected={productFilter === 'all' ? entityFilter : productFilter} menuOpen={isProductMenuOpen} onScroll={closeProductMenu}>
             {(['All', 'Schools', 'Vendors', 'Users'] as const).map(t => (
               <button
                 key={t}
                 type="button"
                 onClick={() => { setEntityFilter(t); setPage(1); }}
-                className={`filter-tab ${entityFilter === t ? 'filter-tab-active' : ''}`}
+                aria-pressed={entityFilter === t}
+                className="filter-tab"
               >
                 {t}
               </button>
@@ -424,7 +425,8 @@ export default function MonitoringClient({ initialDevices, totalDevicesCount, pa
                 aria-haspopup="menu"
                 aria-expanded={isProductMenuOpen}
                 onClick={() => setIsProductMenuOpen(o => !o)}
-                className={`filter-tab ${productFilter !== 'all' ? 'filter-tab-active' : ''}`}
+                data-selected={productFilter !== 'all' || undefined}
+                className="filter-tab"
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>
@@ -445,19 +447,16 @@ export default function MonitoringClient({ initialDevices, totalDevicesCount, pa
                 onSelect={(v) => { setProductFilter(v); setPage(1); setIsProductMenuOpen(false); }}
               />
             </div>
-          </ScrollableTabs>
+          </FloatingTabs>
+        }>
 
-          <div className="relative w-full xl:w-[260px] mb-1">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by fingerprint, model, entity…"
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1); }}
-              className="bare-input w-full pl-8 pr-2 py-1.5 bg-transparent text-xs text-foreground placeholder-zinc-500 focus:outline-none"
-            />
-          </div>
-        </div>
+          <FilterSearch
+            value={search}
+            onChange={(value) => { setSearch(value); setPage(1); }}
+            placeholder="Search devices"
+            label="Search by fingerprint, model, or entity"
+          />
+        </FilterBar>
       </div>
 
       {/* Main Table list */}

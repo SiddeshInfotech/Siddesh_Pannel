@@ -3,7 +3,8 @@
 // Siddesh Logs — Debug & Diagnostics UI. All text is rendered through React (auto-escaped);
 // raw log content is NEVER injected as HTML. Permissions only shape the UI — the server
 // actions re-check every one of them.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import TableScroll from '@/components/TableScroll';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ScrollText, Download, X, Search, ShieldAlert, Trash2, CheckCircle2, Copy, Check } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -14,7 +15,7 @@ import InfoTip from '@/components/InfoTip';
 import { HELP } from '@/lib/diagnostics/help';
 import * as A from './actions';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
+import FilterBar, { FloatingTabs } from '@/components/FilterBar';
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows from dynamic selects */
 
 const TABS = [['crashes', 'Crashes'], ['bugs', 'Bug Reports']] as const;
@@ -53,19 +54,21 @@ export default function LogsClient() {
   if (!me) return <div className="mt-24 text-center text-sm text-zinc-500">Loading Logs…</div>;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center flex-wrap gap-3">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2"><ScrollText className="w-6 h-6" /> Logs &amp; Diagnostics</h2>
-        <Chip>Role <span className="stat-chip-value">{me.role.replace('_', ' ')}</span>{me.scoped ? ' · school-scoped' : ''}</Chip>
-      </div>
-      {/* items-end: the tabs sit on the gray line (active = purple underline on it), even though the filters are taller. */}
-      <div className="flex items-end justify-between gap-2 border-b border-sidebar-border">
-        <ScrollableTabs className="self-end flex-1">
-          {TABS.map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setTab(k)} className={`filter-tab ${tab === k ? 'filter-tab-active' : ''}`}>{label}</button>
-          ))}
-        </ScrollableTabs>
-        <IssueFilterBar showKind={tab === 'bugs'} f={filters[tab]} onChange={(f) => setFilters((o) => ({ ...o, [tab]: f }))} />
+    <div className="space-y-[14px] max-w-7xl mx-auto">
+      <div className="flex flex-col gap-3">
+        <div className="flex justify-between items-center flex-wrap gap-3">
+          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2"><ScrollText className="w-6 h-6" /> Logs &amp; Diagnostics</h2>
+          <Chip>Role <span className="stat-chip-value">{me.role.replace('_', ' ')}</span>{me.scoped ? ' · school-scoped' : ''}</Chip>
+        </div>
+        <FilterBar inlineMenus tabs={
+          <FloatingTabs label="Log views" selected={tab}>
+            {TABS.map(([k, label]) => (
+              <button key={k} type="button" onClick={() => setTab(k)} className="filter-tab" aria-pressed={tab === k}>{label}</button>
+            ))}
+          </FloatingTabs>
+        }>
+          <IssueFilterBar showKind={tab === 'bugs'} f={filters[tab]} onChange={(f) => setFilters((o) => ({ ...o, [tab]: f }))} />
+        </FilterBar>
       </div>
 
       {tab === 'crashes' && <IssuesView key="c" kind="CRASH" f={filters.crashes} version={listVersion} onOpen={setOpenIssue} />}
@@ -82,7 +85,11 @@ export default function LogsClient() {
 /** Panel-styled dropdown (CustomSelect) — replaces native <select> so menus match the panel theme. */
 function Sel({ value, onChange, options, w = 'w-40' }: { value: string; onChange: (v: string) => void; options: { value: string; label: string; group?: string }[]; w?: string }) {
   // CustomSelect is `w-full` by design; the wrapper gives it the intended width so filters sit side by side.
-  return <div className={`${w} shrink-0`}><CustomSelect size="sm" value={value} onChange={onChange} options={options} /></div>;
+  return (
+    <div className={`${w} min-w-8 [&_.custom-select-btn]:gap-1 [&_.custom-select-btn>span]:block [&_.custom-select-btn>span]:truncate [&_.custom-select-btn>svg]:shrink-0 @max-[440px]:[&_.custom-select-btn]:px-1.5`}>
+      <CustomSelect size="sm" value={value} onChange={onChange} options={options} />
+    </div>
+  );
 }
 const opts = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x.replace(/_/g, ' ').toLowerCase().replace(/^w/, (c) => c.toUpperCase()) }));
 
@@ -118,60 +125,6 @@ function Pager({ page, total, size, onPage }: { page: number; total: number; siz
   );
 }
 
-/**
- * Horizontal scroll for wide tables. The panel hides native scrollbars globally (globals.css), so
- * this draws a slim bar above the header that appears on hover (and while dragging): drag the
- * thumb, or click the track to jump. Touchpad / Shift+wheel / swipe scrolling still work as usual.
- */
-function HScroll({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [m, setM] = useState({ w: 0, sw: 0, left: 0 });
-  const [dragging, setDragging] = useState(false);
-  const measure = useCallback(() => { const el = ref.current; if (el) setM({ w: el.clientWidth, sw: el.scrollWidth, left: el.scrollLeft }); }, []);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    return () => ro.disconnect();
-  }, [measure]);
-  const INSET = 15; // track is inset like the table's own padding
-  const overflow = m.sw > m.w + 1;
-  const track = Math.max(1, m.w - 2 * INSET);
-  const thumbW = overflow ? Math.min(track, Math.max(48, (m.w / m.sw) * track)) : 0;
-  const thumbX = overflow ? (m.left / (m.sw - m.w)) * (track - thumbW) : 0;
-  const drag = (e: React.PointerEvent) => {
-    e.preventDefault();
-    const el = ref.current!;
-    const startX = e.clientX, start = el.scrollLeft, ratio = (m.sw - m.w) / Math.max(1, track - thumbW);
-    const move = (ev: PointerEvent) => { el.scrollLeft = start + (ev.clientX - startX) * ratio; };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); setDragging(false); };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    setDragging(true);
-  };
-  const jump = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget || !ref.current) return;
-    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
-    ref.current.scrollBy({ left: (x < thumbX ? -1 : 1) * ref.current.clientWidth * 0.8, behavior: 'smooth' });
-  };
-  return (
-    <div className="relative group/hs">
-      {overflow && (
-        <div onMouseDown={jump} aria-hidden="true"
-          className={`absolute left-[15px] right-[15px] top-1 z-10 h-1.5 rounded-full bg-white/10 cursor-pointer transition-opacity ${dragging ? 'opacity-100' : 'opacity-0 group-hover/hs:opacity-100'}`}>
-          <div onPointerDown={drag} className="absolute top-0 h-1.5 rounded-full bg-zinc-400/70 hover:bg-zinc-300 cursor-grab active:cursor-grabbing"
-            style={{ width: thumbW, transform: `translateX(${thumbX}px)` }} />
-        </div>
-      )}
-      <div ref={ref} onScroll={measure} className={`overflow-x-auto ${className}`}>{children}</div>
-    </div>
-  );
-}
-
-// ── Issues (fingerprint groups) ─────────────────────────────────────────────
 // Filters live in the tab row (IssueFilterBar); the list owns only its page (10 rows).
 type ListFilter = { q: string; kind: string; status: string };
 const PANEL_LABEL: Record<string, string> = { lms: 'LMS School', lab: 'Lab' };
@@ -183,13 +136,13 @@ function useDebounced(value: string, ms = 300) {
 }
 function IssueFilterBar({ showKind, f, onChange }: { showKind: boolean; f: ListFilter; onChange: (f: ListFilter) => void }) {
   return (
-    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs pb-1.5">
-      <div className="relative w-56 shrink-0">
+    <div className="flex min-w-0 items-center gap-2 text-xs @max-[440px]:gap-1">
+      <div className="relative w-56 min-w-7 @max-[550px]:w-28">
         <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2 top-1/2 -translate-y-1/2" />
         <input className="bare-input bg-transparent pl-7 pr-2 py-1.5 w-full" placeholder="Search title…" value={f.q} onChange={(e) => onChange({ ...f, q: e.target.value })} autoComplete="off" spellCheck={false} />
       </div>
-      {showKind && <Sel w="w-36" value={f.kind} onChange={(v) => onChange({ ...f, kind: v })} options={[{ value: '', label: 'All kinds' }, ...opts(['CRASH', 'ERROR', 'WARNING', 'USER_REPORT'])]} />}
-      <Sel w="w-36" value={f.status} onChange={(v) => onChange({ ...f, status: v })} options={[{ value: 'OPEN', label: 'Open' }, { value: '', label: 'Any status' }, ...opts(['NEW', 'REOPENED', 'REVIEWING', 'DOWNLOADED', 'INVESTIGATING', 'RESOLVED', 'DELETE_PENDING', 'DELETED'])]} />
+      {showKind && <Sel w="w-36 @max-[550px]:w-24" value={f.kind} onChange={(v) => onChange({ ...f, kind: v })} options={[{ value: '', label: 'All kinds' }, ...opts(['CRASH', 'ERROR', 'WARNING', 'USER_REPORT'])]} />}
+      <Sel w="w-36 @max-[550px]:w-24" value={f.status} onChange={(v) => onChange({ ...f, status: v })} options={[{ value: 'OPEN', label: 'Open' }, { value: '', label: 'Any status' }, ...opts(['NEW', 'REOPENED', 'REVIEWING', 'DOWNLOADED', 'INVESTIGATING', 'RESOLVED', 'DELETE_PENDING', 'DELETED'])]} />
     </div>
   );
 }
@@ -207,8 +160,8 @@ function IssuesView({ kind, f, version, onOpen }: { kind?: string; f: ListFilter
   return (
     <>
       {err && <p className="text-xs text-rose-400">{err}</p>}
-      <GlassCard className="!p-0 overflow-hidden">
-        <HScroll className="px-[15px] pt-3.5 pb-2.5">
+      <GlassCard className="!p-0">
+        <TableScroll>
           <table className="data-table data-table-rich min-w-[1100px] text-xs">
             <thead><tr className="border-b border-sidebar-border h-[40px]">
               <th>Bug ID</th><th>Panel</th><th>Kind</th><th>Severity</th><th>Issue</th><th>Product</th><th>Count</th><th>Schools</th><th>Machines</th><th>Versions</th><th>First seen</th><th>Last seen</th><th>Status</th>
@@ -226,7 +179,7 @@ function IssuesView({ kind, f, version, onOpen }: { kind?: string; f: ListFilter
               {data && data.rows.length === 0 && <tr><td colSpan={13} className="text-center text-zinc-500 py-6">Nothing here.</td></tr>}
             </tbody>
           </table>
-        </HScroll>
+        </TableScroll>
       </GlassCard>
       <Pager page={data?.page ?? page} total={data?.total ?? 0} size={PAGE_SIZE} onPage={(p) => setPg({ key: filterKey, page: p })} />
     </>
@@ -379,13 +332,13 @@ function IssueDrawer({ id, can, onClose, onCrash, onEvent }: { id: string; can: 
       <Pre title="Stack trace (sample)" text={i.stack_sample} />
       <Section title="Resolution" rows={[['Root cause', i.root_cause], ['Resolution', i.resolution], ['Fixed in', i.fixed_version], ['Resolved by', i.resolved_by], ['Resolved at', i.resolved_at && fmt(i.resolved_at)], ['Notes', i.developer_notes], ['Downloaded at', i.downloaded_at && fmt(i.downloaded_at)], ['Deletes after', i.delete_after && fmt(i.delete_after)]]} />
       {d.crashes.length > 0 && <div><h4 className="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">Crashes ({d.crashes.length})</h4>
-        <table className="data-table text-xs w-full"><tbody>{d.crashes.map((c: any) => (
+        <TableScroll className=""><table className="data-table text-xs w-full"><tbody>{d.crashes.map((c: any) => (
           <tr key={c.id} className="cursor-pointer hover:bg-white/5" onClick={() => onCrash(c.id)}>
-            <td className="font-mono">{c.code}</td><td>{fmt(c.ts)}</td><td>{c.school_name}</td><td>{c.computer_name ?? c.machine_id?.slice(0, 10)}</td><td>v{c.product_version}</td><td>{c.module}</td></tr>))}</tbody></table></div>}
+            <td className="font-mono">{c.code}</td><td>{fmt(c.ts)}</td><td>{c.school_name}</td><td>{c.computer_name ?? c.machine_id?.slice(0, 10)}</td><td>v{c.product_version}</td><td>{c.module}</td></tr>))}</tbody></table></TableScroll></div>}
       {d.events.length > 0 && <div><h4 className="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">Sample events ({d.events.length})</h4>
-        <table className="data-table text-xs w-full"><tbody>{d.events.map((e: any) => (
+        <TableScroll className=""><table className="data-table text-xs w-full"><tbody>{d.events.map((e: any) => (
           <tr key={e.id} className="cursor-pointer hover:bg-white/5" onClick={() => onEvent(e.id)}>
-            <td>{fmt(e.ts)}</td><td><Sev s={e.severity} /></td><td>{e.event_type}</td><td>{e.school_name}</td><td className="truncate max-w-[260px]">{e.message}</td></tr>))}</tbody></table></div>}
+            <td>{fmt(e.ts)}</td><td><Sev s={e.severity} /></td><td>{e.event_type}</td><td>{e.school_name}</td><td className="truncate max-w-[260px]">{e.message}</td></tr>))}</tbody></table></TableScroll></div>}
       {d.artifacts.length > 0 && <Artifacts list={d.artifacts} can={can} />}
     </Drawer>
   );

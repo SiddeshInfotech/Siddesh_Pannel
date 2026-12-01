@@ -11,7 +11,7 @@ import type { WindowsAppRequest } from '@/lib/websiteDb';
 import { markAppRequestSentAction } from './actions';
 import TableScroll from '@/components/TableScroll';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
+import FilterBar, { FilterSearch, FilterTabs } from '@/components/FilterBar';
 import StatChips from '@/components/StatChips';
 // '+919876543210' → '+91 98765 43210'
 const showNumber = (e164: string) => e164.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
@@ -23,18 +23,31 @@ const overdue = (r: WindowsAppRequest) => r.status === 'pending' && Date.now() -
 
 type Tab = 'all' | 'pending' | 'sent';
 const TABS: [Tab, string][] = [['all', 'All'], ['pending', 'Waiting'], ['sent', 'Sent']];
+const PAGE_SIZE = 50;
 
 export default function AppRequestsClient({ requests }: { requests: WindowsAppRequest[] | null }) {
   const router = useRouter();
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>('all');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<WindowsAppRequest | null>(null);
   const [, startTransition] = useTransition();
 
   const list = requests ?? [];
   const count = (t: Tab) => (t === 'all' ? list.length : list.filter((r) => r.status === t).length);
-  const shown = tab === 'all' ? list : list.filter((r) => r.status === tab);
+  const query = search.trim().toLowerCase();
+  const digits = /^[+\d\s()-]+$/.test(query) ? query.replace(/\D/g, '') : '';
+  const matches = list.filter((r) => {
+    if (tab !== 'all' && r.status !== tab) return false;
+    if (!query) return true;
+    return [r.full_name, r.email, r.whatsapp, r.phone, r.order_id].some((value) => value?.toLowerCase().includes(query))
+      || (digits !== '' && [r.whatsapp, r.phone].some((value) => value?.replace(/\D/g, '').includes(digits)));
+  });
+  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const shown = matches.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const markSent = async () => {
     const r = confirming;
@@ -60,9 +73,9 @@ export default function AppRequestsClient({ requests }: { requests: WindowsAppRe
   };
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto relative">
+    <div className="space-y-[14px] max-w-7xl mx-auto relative">
 
-      <div className="flex flex-col gap-3 pb-2">
+      <div className="flex flex-col gap-3">
         <div className="flex justify-between items-center gap-4">
           <h2 className="shrink-0 text-2xl font-bold text-foreground">App requests</h2>
           <StatChips>
@@ -73,15 +86,15 @@ export default function AppRequestsClient({ requests }: { requests: WindowsAppRe
           </StatChips>
         </div>
 
-        <div className="flex items-end gap-0 w-full border-b border-sidebar-border">
-          <ScrollableTabs className="-mb-[1px] flex-1">
-            {TABS.map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setTab(key)} className={`filter-tab ${tab === key ? 'filter-tab-active' : ''}`}>
-                {label} <span className="filter-tab-count">{count(key)}</span>
-              </button>
-            ))}
-          </ScrollableTabs>
-        </div>
+        <FilterBar tabs={
+          <FilterTabs
+            label="Request status"
+            selected={tab}
+            items={TABS.map(([key, label]) => ({ id: key, label, count: count(key), onSelect: () => { setTab(key); setPage(1); } }))}
+          />
+        }>
+          <FilterSearch value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search requests" label="Search requests by buyer, email, phone, or order ID" />
+        </FilterBar>
       </div>
 
       <GlassCard className="!p-0">
@@ -151,7 +164,7 @@ export default function AppRequestsClient({ requests }: { requests: WindowsAppRe
               {(requests === null || shown.length === 0) && (
                 <tr>
                   <td colSpan={6} className="!h-auto !whitespace-normal text-center !py-10 text-zinc-500">
-                    {requests === null ? 'Could not load requests from the website. Try again in a minute.' : 'No requests here.'}
+                    {requests === null ? 'Could not load requests from the website. Try again in a minute.' : query ? 'No requests match your search.' : 'No requests here.'}
                   </td>
                 </tr>
               )}
@@ -159,6 +172,14 @@ export default function AppRequestsClient({ requests }: { requests: WindowsAppRe
           </table>
         </TableScroll>
       </GlassCard>
+
+      {pages > 1 && (
+        <nav aria-label="Requests pagination" className="flex items-center justify-end gap-2 text-xs text-zinc-400">
+          {currentPage > 1 && <button type="button" onClick={() => setPage(currentPage - 1)} className="btn btn-secondary !h-8 !px-3 !text-xs">Previous</button>}
+          <span>Page {currentPage} of {pages}</span>
+          {currentPage < pages && <button type="button" onClick={() => setPage(currentPage + 1)} className="btn btn-secondary !h-8 !px-3 !text-xs">Next</button>}
+        </nav>
+      )}
 
       <ConfirmDialog
         open={confirming !== null}

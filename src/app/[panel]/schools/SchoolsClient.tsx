@@ -1,5 +1,6 @@
 'use client';
 
+import TableScroll from '@/components/TableScroll';
 import React, { useState, useTransition } from 'react';
 import { 
   School as SchoolIcon, 
@@ -86,8 +87,8 @@ export default function SchoolsClient({ initialSchools }: SchoolsClientProps) {
       </div>
 
       {/* Directory Table Grid */}
-      <GlassCard className="bg-[#121216]/40 border border-white/5 overflow-hidden p-0">
-        <div className="overflow-x-auto">
+      <GlassCard className="bg-[#121216]/40 border border-white/5 p-0">
+        <TableScroll className="rounded-2xl">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-white/5 text-[10px] uppercase font-bold text-zinc-500 tracking-wider">
@@ -169,7 +170,7 @@ export default function SchoolsClient({ initialSchools }: SchoolsClientProps) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </GlassCard>
 
       {/* Confirmation Modal */}

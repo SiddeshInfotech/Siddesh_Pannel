@@ -14,7 +14,6 @@ import {
   AlertCircle,
   AlertTriangle,
   RotateCcw,
-  Search,
   ChevronDown,
   Plus,
   Layers,
@@ -29,6 +28,8 @@ import {
 } from 'lucide-react';
 import EntityAvatar from '@/components/EntityAvatar';
 import ScrollableTabs from '@/components/ScrollableTabs';
+import { FilterSearch, useFilterCapsule } from '@/components/FilterBar';
+import filterStyles from '@/components/FilterBar.module.css';
 import ProductTypeMenu from '@/components/ProductTypeMenu';
 import GlassCard from '@/components/GlassCard';
 import StatusBadge from '@/components/StatusBadge';
@@ -509,6 +510,12 @@ export default function KeysClient({ schools, keys, vendors, parents, panel }: K
   const productMenuButtonRef = useRef<HTMLButtonElement>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
   const closeProductMenu = React.useCallback(() => setIsProductMenuOpen(false), []);
+  const selectedFilter = filterProductId !== 'all'
+    ? 'product'
+    : statusFilter !== 'All'
+      ? statusFilter
+      : filterEntityType;
+  const { capsuleRef, trackEvents } = useFilterCapsule(selectedFilter, isProductMenuOpen);
 
   // Reset page when filters change (adjusted during render — no cascading effect render)
   const filterKey = JSON.stringify([filterEntityType, filterSchoolId, filterProductId, statusFilter, filterDate, panel, searchQuery]);
@@ -604,10 +611,10 @@ export default function KeysClient({ schools, keys, vendors, parents, panel }: K
 
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto relative">
+    <div className="space-y-[14px] max-w-7xl mx-auto relative">
 
-      {/* Header — title + count chips */}
-      <div className="flex flex-col gap-3 pb-2">
+      {/* Header - title + count chips */}
+      <div className="flex flex-col gap-3">
         <div className="flex justify-between items-center gap-4">
           <h2 className="shrink-0 text-2xl font-bold text-foreground">Activation Keys</h2>
           <StatChips>
@@ -618,34 +625,39 @@ export default function KeysClient({ schools, keys, vendors, parents, panel }: K
           </StatChips>
         </div>
 
-        {/* Filter bar — underlined tabs with counts (Product Types last); search, date, Create Key on the right. */}
-        <div ref={filterBarRef} className="flex items-end justify-between gap-3 w-full border-b border-sidebar-border">
-          <ScrollableTabs className="-mb-[1px] flex-1" onScroll={() => setIsProductMenuOpen(false)}>
-            <button type="button" onClick={() => { setFilterEntityType('all'); setFilterSchoolId('all'); setStatusFilter('All'); setFilterProductId('all'); }}
-              className={`filter-tab ${filterEntityType === 'all' && statusFilter === 'All' && filterProductId === 'all' ? 'filter-tab-active' : ''}`}>
-              All <span className="filter-tab-count">{searchedKeys.length}</span>
-            </button>
-            {(['School', 'Vendor', 'Parent'] as const).map(t => (
-              <button key={t} type="button" onClick={() => { setFilterEntityType(t); setFilterSchoolId('all'); setStatusFilter('All'); setFilterProductId('all'); }}
-                className={`filter-tab ${filterEntityType === t && statusFilter === 'All' && filterProductId === 'all' ? 'filter-tab-active' : ''}`}>
-                {t} <span className="filter-tab-count">{entityCount(t)}</span>
+        <div ref={filterBarRef} className={`${filterStyles.bar} ${filterStyles.row}`}>
+          <ScrollableTabs className={filterStyles.tabs} onScroll={closeProductMenu}>
+            <div
+              role="group"
+              aria-label="Activation key filters"
+              className="relative isolate flex w-max items-center px-1 py-px"
+              {...trackEvents}
+            >
+              <span ref={capsuleRef} aria-hidden="true" className={filterStyles.capsule} />
+              <button type="button" onClick={() => { setFilterEntityType('all'); setFilterSchoolId('all'); setStatusFilter('All'); setFilterProductId('all'); }}
+                aria-pressed={selectedFilter === 'all'} className={`filter-tab ${selectedFilter === 'all' ? filterStyles.selected : ''}`}>
+                All <span className="filter-tab-count">{searchedKeys.length}</span>
               </button>
-            ))}
-            {(['Active', 'Expired', 'Paid', 'Unpaid', 'Revoked'] as const).map(st => (
-              <button key={st} type="button" onClick={() => { setStatusFilter(st); setFilterEntityType('all'); setFilterSchoolId('all'); setFilterProductId('all'); }}
-                className={`filter-tab ${statusFilter === st && filterEntityType === 'all' && filterProductId === 'all' ? 'filter-tab-active' : ''}`}>
-                {st} <span className="filter-tab-count">{statusCount(st)}</span>
-              </button>
-            ))}
+              {(['School', 'Vendor', 'Parent'] as const).map(t => (
+                <button key={t} type="button" onClick={() => { setFilterEntityType(t); setFilterSchoolId('all'); setStatusFilter('All'); setFilterProductId('all'); }}
+                  aria-pressed={selectedFilter === t} className={`filter-tab ${selectedFilter === t ? filterStyles.selected : ''}`}>
+                  {t} <span className="filter-tab-count">{entityCount(t)}</span>
+                </button>
+              ))}
+              {(['Active', 'Expired', 'Paid', 'Unpaid', 'Revoked'] as const).map(st => (
+                <button key={st} type="button" onClick={() => { setStatusFilter(st); setFilterEntityType('all'); setFilterSchoolId('all'); setFilterProductId('all'); }}
+                  aria-pressed={selectedFilter === st} className={`filter-tab ${selectedFilter === st ? filterStyles.selected : ''}`}>
+                  {st} <span className="filter-tab-count">{statusCount(st)}</span>
+                </button>
+              ))}
 
-            <div className="relative">
               <button
                 ref={productMenuButtonRef}
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={isProductMenuOpen}
                 onClick={() => setIsProductMenuOpen(o => !o)}
-                className={`filter-tab ${filterProductId !== 'all' ? 'filter-tab-active' : ''}`}
+                className={`filter-tab ${selectedFilter === 'product' ? filterStyles.selected : ''}`}
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>
@@ -655,49 +667,41 @@ export default function KeysClient({ schools, keys, vendors, parents, panel }: K
                 </span>
                 <ChevronDown className={`w-3.5 h-3.5 opacity-50 transition-transform ${isProductMenuOpen ? 'rotate-180' : ''}`} />
               </button>
-
-              <ProductTypeMenu
-                open={isProductMenuOpen}
-                onClose={closeProductMenu}
-                anchorRef={productMenuButtonRef}
-                boundaryRef={filterBarRef}
-                options={productFilterOptionsFor(panel)}
-                value={filterProductId}
-                onSelect={(v) => {
-                  setFilterProductId(v);
-                  setFilterEntityType('all');
-                  setStatusFilter('All');
-                  setIsProductMenuOpen(false);
-                }}
-              />
             </div>
           </ScrollableTabs>
 
-          <div className="flex items-center gap-2 shrink-0 mb-1">
-            <div className="relative w-40 sm:w-[240px]">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search key or entity…"
-                className="bare-input w-full pl-8 pr-2 py-1.5 bg-transparent text-xs text-foreground placeholder-zinc-500 focus:outline-none"
-              />
-            </div>
+          <ProductTypeMenu
+            open={isProductMenuOpen}
+            onClose={closeProductMenu}
+            anchorRef={productMenuButtonRef}
+            boundaryRef={filterBarRef}
+            options={productFilterOptionsFor(panel)}
+            value={filterProductId}
+            onSelect={(v) => {
+              setFilterProductId(v);
+              setFilterEntityType('all');
+              setStatusFilter('All');
+              setIsProductMenuOpen(false);
+            }}
+          />
+
+          <div className={filterStyles.actions}>
+            <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Search keys" label="Search by key or entity" />
             {filterDate && (
-              <span className="text-[10px] font-bold text-accent-violet bg-accent-violet/10 px-2 py-1 rounded-md flex items-center gap-1 shrink-0">
-                {filterDate.split('-').reverse().join('/')}
-                <button type="button" onClick={() => setFilterDate('')} className="hover:text-foreground transition-colors cursor-pointer"><X className="w-3 h-3" /></button>
+              <span className="text-[10px] font-bold text-accent-violet bg-accent-violet/10 px-2 py-1 rounded-md flex items-center gap-1 shrink-0 @max-[440px]:px-1">
+                <span className="@max-[440px]:hidden">{filterDate.split('-').reverse().join('/')}</span>
+                <button type="button" onClick={() => setFilterDate('')} aria-label="Clear date filter" title={`Clear date filter (${filterDate.split('-').reverse().join('/')})`} className="hover:text-foreground transition-colors cursor-pointer"><X className="w-3 h-3" /></button>
               </span>
             )}
             <AppleDatePicker
               value={filterDate}
               onChange={setFilterDate}
               variant="icon"
+              className="[&>.icon-btn]:size-[30px]"
             />
-            <button type="button" onClick={() => setShowKeyForm(true)} className="btn btn-secondary !h-8 !px-3 !text-xs shrink-0 whitespace-nowrap">
+            <button type="button" onClick={() => setShowKeyForm(true)} aria-label="Create Key" title="Create Key" className="btn btn-secondary">
               <Plus className="w-3.5 h-3.5" />
-              Create Key
+              <span className="@max-[440px]:hidden">Create Key</span>
             </button>
           </div>
         </div>

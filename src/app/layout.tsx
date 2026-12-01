@@ -3,7 +3,9 @@ import type { Metadata } from 'next';
 import { Roboto } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
+import styles from './layout.module.css';
 import Sidebar from '@/components/Sidebar';
+import WorkspaceActions from '@/components/WorkspaceActions';
 import { ToastProvider } from '@/components/Toast';
 import AuthWrapper from '@/components/AuthWrapper';
 import { getAdminSession } from '@/lib/auth';
@@ -33,16 +35,23 @@ export default async function RootLayout({
           <AuthWrapper sessionExists={sessionExists}>
             {/* Sidebar Nav */}
             {sessionExists && (
-              <Suspense fallback={<div className="app-sidebar h-screen bg-surface-hover border-r border-sidebar-border fixed left-0 top-0"></div>}>
+              <Suspense fallback={<div className="app-sidebar h-screen fixed left-0 top-0"></div>}>
                 <Sidebar />
               </Suspense>
             )}
 
             {/* Content Wrapper */}
             <div className={`flex-1 ${sessionExists ? 'app-content' : ''} min-h-screen flex flex-col min-w-0`}>
+              {sessionExists && (
+                <>
+                  <header className={`${styles.workspaceHeader} flex items-center justify-end gap-2 px-4`}>
+                    <WorkspaceActions />
+                  </header>
+                  <div className={styles.workspaceEdge} aria-hidden="true" />
+                </>
+              )}
               {/* Main Workspace */}
-              {/* pt = sidebar brand (64px) + divider (1px) + 8px, so page titles start just under the sidebar divider, above HOME */}
-              <main className="flex-1 pt-[73px] pb-8 pl-4 pr-4 overflow-y-auto">
+              <main className="flex-1 pt-[calc(var(--sidebar-brand-height)+9px)] pb-8 pl-4 pr-4 overflow-y-auto">
                 {sessionExists ? children : <div className="min-h-screen w-full bg-[#09090b]" />}
               </main>
             </div>

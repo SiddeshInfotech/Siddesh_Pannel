@@ -7,7 +7,6 @@ import NewParentForm from '@/components/forms/NewParentForm';
 import {
     Pencil,
     Trash2,
-    Search,
     Globe,
     Plus,
     AlertTriangle,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import GlassCard from '@/components/GlassCard';
+import FilterBar, { FilterSearch } from '@/components/FilterBar';
 import EntityAvatar from '@/components/EntityAvatar';
 import StatusBadge, { StatusType } from '@/components/StatusBadge';
 import { useToast } from '@/components/Toast';
@@ -125,7 +125,7 @@ export default function ParentsClient({
     };
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-[14px]">
             <AccountKeysModal target={keysTarget} onClose={() => setKeysTarget(null)} />
             <FormModal open={showAdd} onClose={closeAdd}>
                 <NewParentForm onClose={closeAdd} onSaved={() => { closeAdd(); router.refresh(); }} />
@@ -140,39 +140,32 @@ export default function ParentsClient({
                     />
                 )}
             </FormModal>
-            <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 w-full border-b border-sidebar-border">
-                {tabsNode}
-                <div className="flex items-center gap-2 w-full xl:w-auto mb-1">
-                    <div className="relative flex-1 xl:w-[260px]">
-                        <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
-                        <input
-                            type="text"
-                            placeholder="Search parents…"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="bare-input w-full pl-8 pr-2 py-1.5 bg-transparent text-xs text-foreground placeholder-zinc-500 focus:outline-none"
-                        />
-                    </div>
-                    {websiteCount > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => setOnlyWebsite((v) => !v)}
-                            className={`filter-tab !h-8 shrink-0 whitespace-nowrap ${onlyWebsite ? 'filter-tab-active' : ''}`}
-                            title="Show only LMS School website users"
-                        >
-                            <Globe className="w-3.5 h-3.5 inline -mt-0.5 mr-1" />Website {websiteCount}
-                        </button>
-                    )}
+            <FilterBar tabs={tabsNode}>
+                <FilterSearch value={search} onChange={setSearch} placeholder="Search parents…" />
+                {websiteCount > 0 && (
                     <button
                         type="button"
-                        onClick={() => setShowAdd(true)}
-                        className="btn btn-secondary !h-8 !px-3 !text-xs shrink-0 whitespace-nowrap"
+                        onClick={() => setOnlyWebsite((v) => !v)}
+                        aria-pressed={onlyWebsite}
+                        aria-label={`Show LMS School website users (${websiteCount})`}
+                        className="btn btn-secondary aria-pressed:!border-accent-violet aria-pressed:text-accent-violet"
+                        title="Show only LMS School website users"
                     >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add Parent
+                        <Globe className="size-3.5" />
+                        <span className="@max-[440px]:hidden">Website {websiteCount}</span>
                     </button>
-                </div>
-            </div>
+                )}
+                <button
+                    type="button"
+                    onClick={() => setShowAdd(true)}
+                    className="btn btn-secondary"
+                    aria-label="Add Parent"
+                    title="Add Parent"
+                >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span className="@max-[440px]:hidden">Add Parent</span>
+                </button>
+            </FilterBar>
             <GlassCard className="!p-0">
                 <TableScroll>
                     <table className="data-table data-table-rich">

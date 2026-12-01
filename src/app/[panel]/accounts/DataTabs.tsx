@@ -1,14 +1,12 @@
 'use client';
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { useState, useEffect } from 'react';
-
+import { useState } from 'react';
+import { FilterTabs } from '@/components/FilterBar';
 
 import SchoolsClient from './SchoolsClient';
 import VendorsClient from './VendorsClient';
 import ParentsClient from './ParentsClient';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
 interface DataTabsProps {
   initialSchools: any /* eslint-disable-line @typescript-eslint/no-explicit-any */[];
   initialVendors: any /* eslint-disable-line @typescript-eslint/no-explicit-any */[];
@@ -36,21 +34,12 @@ export default function DataTabs({
     { key: 'parents' as const, label: 'Parents', count: initialParents.length },
   ];
 
-  // Same underlined tabs as Keys / Monitoring / Update. Sits on the filter bar's bottom line.
   const tabsNode = (
-    <ScrollableTabs className="-mb-[1px] flex-1">
-      {tabs.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          onClick={() => setActiveTab(t.key)}
-          className={`filter-tab ${activeTab === t.key ? 'filter-tab-active' : ''}`}
-        >
-          {t.label}
-          <span className="filter-tab-count">{t.count}</span>
-        </button>
-      ))}
-    </ScrollableTabs>
+    <FilterTabs
+      label="Account types"
+      selected={activeTab}
+      items={tabs.map(({ key, label, count }) => ({ id: key, label, count, onSelect: () => setActiveTab(key) }))}
+    />
   );
 
   return (

@@ -1,0 +1,36 @@
+.workspaceHeader {
+  position: fixed;
+  z-index: 30;
+  inset: 0 0 auto var(--sidebar-width);
+  height: var(--sidebar-brand-height);
+  background: var(--workspace-gutter);
+  transition: left 0.2s ease;
+}
+
+:global(.light) .workspaceHeader :global(.text-rose-500) {
+  color: #7e1735;
+}
+
+.workspaceEdge {
+  --corner-radius: 20px;
+  position: fixed;
+  z-index: 10;
+  inset: var(--sidebar-brand-height) 0 0 var(--sidebar-width);
+  pointer-events: none;
+  transition: left 0.2s ease;
+  background: radial-gradient(
+    circle at bottom right,
+    transparent calc(var(--corner-radius) - 1px),
+    var(--workspace-gutter) var(--corner-radius)
+  ) top left / var(--corner-radius) var(--corner-radius) no-repeat;
+}
+
+.workspaceEdge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sidebar-border);
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: var(--corner-radius);
+}

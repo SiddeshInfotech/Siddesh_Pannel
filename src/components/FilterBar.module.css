@@ -1,0 +1,98 @@
+.row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  padding: 1px 4px;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+.tabs {
+  flex: 1;
+  min-width: 96px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.inlineMenus {
+  overflow: visible;
+}
+.inlineMenus .tabs {
+  min-width: 64px;
+}
+.inlineMenus .actions {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.bar {
+  border-block: 1px solid var(--sidebar-border);
+  background: linear-gradient(to right, transparent, var(--surface-hover) 6%, var(--surface-hover) 94%, transparent);
+}
+:global(.light) .bar {
+  background: #A9A9A9;
+  --text-muted: #303b4d;
+}
+:global(.light) .bar input::placeholder {
+  color: var(--text-muted);
+}
+.actions > :global(.btn) {
+  height: 30px;
+  padding-inline: 12px;
+  font-size: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@container (width < 440px) {
+  .actions {
+    gap: 4px;
+  }
+  .actions > :global(.btn) {
+    width: 30px;
+    padding-inline: 0;
+  }
+}
+.bar :global(.filter-tab) {
+  position: relative;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+}
+.bar :global(.filter-tab):is(:hover, :focus-visible, .selected, [aria-pressed='true'], [aria-current='page'], [data-selected='true']) {
+  color: var(--text-strong);
+}
+.bar :global(.filter-tab):focus-visible {
+  outline: 2px solid var(--accent-violet);
+  outline-offset: -2px;
+}
+.bar :global(.filter-tab):is(.selected, [aria-pressed='true'], [aria-current='page'], [data-selected='true']) :global(.filter-tab-count) {
+  color: var(--accent-violet);
+}
+.capsule {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 100%;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--filter-capsule-bg, color-mix(in srgb, var(--foreground) 9%, var(--background)));
+  box-shadow: inset 0 0 0 1px var(--filter-capsule-border, var(--field-border)), 0 2px 5px rgb(0 0 0 / 12%);
+  pointer-events: none;
+  transition-property: left, right;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.capsule[data-sweep='left'] {
+  transition-duration: 95ms, 175ms;
+}
+.capsule[data-sweep='right'] {
+  transition-duration: 175ms, 95ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .capsule {
+    transition: none;
+  }
+}

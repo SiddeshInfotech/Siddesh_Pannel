@@ -3,7 +3,7 @@
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import React, { useState, useTransition, useEffect } from 'react';
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { Edit2, Trash2, XCircle, CreditCard, School, AlertCircle, AlertTriangle, X, Plus, Search, CheckCircle2, Clock } from 'lucide-react';
+import { Edit2, Trash2, XCircle, CreditCard, School, AlertCircle, AlertTriangle, X, Plus, CheckCircle2, Clock } from 'lucide-react';
 import EntityAvatar from '@/components/EntityAvatar';
 import AppleDatePicker from '@/components/AppleDatePicker';
 import GlassCard from '@/components/GlassCard';
@@ -42,7 +42,7 @@ interface PaymentsClientProps {
 import { useSearchParams } from 'next/navigation';
 import TableScroll from '@/components/TableScroll';
 
-import ScrollableTabs from '@/components/ScrollableTabs';
+import FilterBar, { FilterSearch, FilterTabs } from '@/components/FilterBar';
 import StatChips from '@/components/StatChips';
 export default function PaymentsClient({ initialPayments, schools, vendors, parents }: PaymentsClientProps) {
   const { toast } = useToast();
@@ -216,10 +216,10 @@ export default function PaymentsClient({ initialPayments, schools, vendors, pare
   });
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto relative">
+    <div className="space-y-[14px] max-w-7xl mx-auto relative">
 
       {/* Header & Filters Panel */}
-      <div className="flex flex-col gap-3 pb-2">
+      <div className="flex flex-col gap-3">
         <div className="flex justify-between items-center gap-4">
           <h2 className="shrink-0 text-2xl font-bold text-foreground">Payments</h2>
           <StatChips>
@@ -230,61 +230,49 @@ export default function PaymentsClient({ initialPayments, schools, vendors, pare
           </StatChips>
         </div>
 
-        {/* Filter bar — underlined tabs with counts; search + Add Payment on the right. */}
-        <div className="flex items-end justify-between gap-3 w-full border-b border-sidebar-border">
-          <ScrollableTabs className="-mb-[1px] flex-1">
-            <button
-              type="button"
-              onClick={() => { setEntityTab('All'); setFilter('All'); }}
-              className={`filter-tab ${entityTab === 'All' && filter === 'All' ? 'filter-tab-active' : ''}`}
-            >
-              All <span className="filter-tab-count">{tabCount('All')}</span>
-            </button>
-            {(['School', 'Vendor', 'Parent'] as const).map(t => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => { setEntityTab(t); setFilter('All'); }}
-                className={`filter-tab ${entityTab === t && filter === 'All' ? 'filter-tab-active' : ''}`}
-              >
-                {t} <span className="filter-tab-count">{tabCount(t)}</span>
-              </button>
-            ))}
-            {(['Paid', 'Unpaid', 'Pending'] as const).map(f => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => { setFilter(f); setEntityTab('All'); }}
-                className={`filter-tab ${filter === f && entityTab === 'All' ? 'filter-tab-active' : ''}`}
-              >
-                {f} <span className="filter-tab-count">{tabCount(f)}</span>
-              </button>
-            ))}
-          </ScrollableTabs>
-          <div className="flex items-center gap-2 shrink-0 mb-1">
-            <div className="relative w-40 sm:w-[260px]">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search transaction ID or entity…"
-                className="bare-input w-full pl-8 pr-2 py-1.5 bg-transparent text-xs text-foreground placeholder-zinc-500 focus:outline-none"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setShowPaymentForm(true);
-              }}
-              className="btn btn-secondary !h-8 !px-3 !text-xs shrink-0 whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Payment
-            </button>
-          </div>
-        </div>
+        <FilterBar
+          tabs={
+            <FilterTabs
+              label="Payment filters"
+              selected={filter === 'All' ? entityTab : filter}
+              items={[
+                {
+                  id: 'All',
+                  label: 'All',
+                  count: tabCount('All'),
+                  onSelect: () => { setEntityTab('All'); setFilter('All'); },
+                },
+                ...(['School', 'Vendor', 'Parent'] as const).map(type => ({
+                  id: type,
+                  label: type,
+                  count: tabCount(type),
+                  onSelect: () => { setEntityTab(type); setFilter('All'); },
+                })),
+                ...(['Paid', 'Unpaid', 'Pending'] as const).map(status => ({
+                  id: status,
+                  label: status,
+                  count: tabCount(status),
+                  onSelect: () => { setFilter(status); setEntityTab('All'); },
+                })),
+              ]}
+            />
+          }
+        >
+          <FilterSearch value={search} onChange={setSearch} placeholder="Search transaction ID or entity…" />
+          <button
+            type="button"
+            onClick={() => {
+              setEditingId(null);
+              setShowPaymentForm(true);
+            }}
+            className="btn btn-secondary"
+            aria-label="Add Payment"
+            title="Add Payment"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span className="@max-[440px]:hidden">Add Payment</span>
+          </button>
+        </FilterBar>
       </div>
 
       {/* Payment Table Records */}

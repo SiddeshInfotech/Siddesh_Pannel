@@ -1,5 +1,6 @@
 'use client';
 
+import TableScroll from '@/components/TableScroll';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyRound, Search, X } from 'lucide-react';
 import FormModal from '@/components/FormModal';
@@ -126,7 +127,7 @@ export default function AccountKeysModal({ target, onClose }: { target: KeysTarg
           ) : shown?.length === 0 ? (
             <p className="text-xs text-zinc-500 py-6 text-center">No keys match “{query.trim()}”.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <TableScroll className="">
               <table className="data-table data-table-rich">
                 <thead>
                   <tr>
@@ -153,7 +154,7 @@ export default function AccountKeysModal({ target, onClose }: { target: KeysTarg
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </div>
       )}

@@ -1,6 +1,6 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { isLeadStage, LEADS_PAGE_SIZE, type Lead, type LeadEvent, type LeadStage } from './leads';
+import { isLeadStage, LEADS_PAGE_SIZE, type CleanLeadCreate, type Lead, type LeadEvent, type LeadStage } from './leads';
 
 // ============================================================================
 // LMS School website (ThinkSpher360) — read and manage its users from LMS-Admin.
@@ -156,11 +156,45 @@ export async function websitePlans(): Promise<{ id: string; name: string }[]> {
 // ---- Leads: the website's contact-form enquiries ----
 
 /** One page of leads, newest first, with the total and per-stage counts. Null if the website is unavailable. */
-export async function websiteLeads(stage: LeadStage | null, page: number): Promise<{ leads: Lead[]; total: number; counts: Partial<Record<LeadStage, number>> } | null> {
+export async function websiteLeads(stage: LeadStage | null, page: number, search = ''): Promise<{ leads: Lead[]; total: number; counts: Partial<Record<LeadStage, number>> } | null> {
   const db = websiteDb();
   if (!db) return null;
+  const args = { p_status: stage, p_limit: LEADS_PAGE_SIZE, p_offset: (page - 1) * LEADS_PAGE_SIZE };
+  const searchPage = async (includeSource: boolean) => {
+    const fields = 'id,ref_no,name,email,phone,best_time,role,city,product,student_count,class_range,timeline,message,status,created_at,updated_at,panel_updated_by';
+    // Escape regex metacharacters, then quote the pattern for the PostgREST OR filter.
+    const pattern = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\\"]/g, '\\$&');
+    const filters = ['name', 'email', 'phone', 'city', 'product'].map((field) => `${field}.imatch."${pattern}"`);
+    const reference = /^(?:ENQ\s*)?0*(\d{1,15})$/i.exec(search);
+    if (reference) filters.push(`ref_no.eq.${reference[1]}`);
+    const phoneDigits = /^[+\d\s()-]+$/.test(search) ? search.replace(/\D/g, '') : '';
+    if (phoneDigits && phoneDigits !== search) filters.push(`phone.imatch.${phoneDigits}`);
+    const enquiryQuery = () => {
+      const query = db.from('contact_enquiries')
+        .select(includeSource ? `${fields},source` : fields, { count: 'exact' })
+        .or(filters.join(','))
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false });
+      return stage ? query.eq('status', stage) : query;
+    };
+    const result = await enquiryQuery().range(args.p_offset, args.p_offset + args.p_limit - 1);
+    if (args.p_offset > 0 && result.status === 416) {
+      const first = await enquiryQuery().range(0, 0);
+      return first.error ? first : { ...first, data: [] };
+    }
+    return result;
+  };
   const [list, counts] = await Promise.all([
-    db.rpc('panel_contact_enquiries', { p_status: stage, p_limit: LEADS_PAGE_SIZE, p_offset: (page - 1) * LEADS_PAGE_SIZE }),
+    (async () => {
+      if (search) {
+        const result = await searchPage(true);
+        return result.error?.code === '42703' ? searchPage(false) : result;
+      }
+      const withSource = await db.rpc('panel_contact_enquiries_with_source', args);
+      return withSource.error?.code === 'PGRST202' || withSource.error?.code === '42883'
+        ? db.rpc('panel_contact_enquiries', args)
+        : withSource;
+    })(),
     db.rpc('panel_contact_enquiry_counts'),
   ]);
   if (list.error || counts.error) {
@@ -170,7 +204,23 @@ export async function websiteLeads(stage: LeadStage | null, page: number): Promi
   const rows = (list.data ?? []) as (Lead & { total: number })[];
   const byStage: Partial<Record<LeadStage, number>> = {};
   for (const row of (counts.data ?? []) as { status: string; total: number }[]) if (isLeadStage(row.status)) byStage[row.status] = Number(row.total);
-  return { leads: rows, total: Number(rows[0]?.total ?? 0), counts: byStage };
+  const unfilteredTotal = stage ? byStage[stage] ?? 0 : Object.values(byStage).reduce((sum, count) => sum + count, 0);
+  const total = search ? list.count ?? 0 : Number(rows[0]?.total ?? unfilteredTotal);
+  return { leads: rows, total, counts: byStage };
+}
+
+export async function createWebsiteLead(id: string, lead: CleanLeadCreate, adminEmail: string): Promise<'saved' | 'migration_required' | 'failed'> {
+  const db = websiteDb();
+  if (!db || !WEBSITE_UUID.test(id)) return 'failed';
+  const { data, error } = await db.rpc('panel_create_enquiry', {
+    p_id: id, p_name: lead.name, p_email: lead.email, p_phone: lead.phone, p_city: lead.city,
+    p_role: lead.role, p_best_time: lead.best_time, p_timeline: lead.timeline, p_message: lead.message,
+    p_product: lead.product, p_student_count: lead.student_count, p_class_range: lead.class_range,
+    p_admin_email: adminEmail,
+  });
+  if (error?.code === 'PGRST202' || error?.code === '42883') return 'migration_required';
+  if (error) console.error('createWebsiteLead failed:', error.code);
+  return !error && data === true ? 'saved' : 'failed';
 }
 
 /** Moves a lead to a stage. False if it failed or the lead is gone. */

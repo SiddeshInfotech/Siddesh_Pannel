@@ -5,7 +5,6 @@ import Image from 'next/image';
 import siddeshLogo from './siddesh-logo-72.png';
 import Link from '@/components/PanelLink';
 import { usePathname, useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
 import { usePanelPath, usePanelSlug } from '@/lib/usePanelPath';
 import {
   LayoutDashboard,
@@ -16,9 +15,6 @@ import {
   DownloadCloud,
   ScrollText,
   HeartPulse,
-  Sun,
-  Moon,
-  LogOut,
   MonitorDown,
   Contact,
   PanelLeftClose,
@@ -67,13 +63,10 @@ export default function Sidebar() {
   const panelSlug = usePanelSlug();
   // In-panel path: '/lab-admin/keys' → '/keys' (menu paths are panel-relative).
   const pathname = usePathname().slice(panelSlug.length + 1) || '/';
-  const [isDark, setIsDark] = useState(true);
   // Wide view (the default): category tree with names. The narrow rail is remembered on this browser.
   const [wide, setWide] = useState(true);
   // Open categories in the wide view: all open on every page load; several can be open at once.
   const [openGroups, setOpenGroups] = useState<string[]>(() => MENU_GROUPS.map((g) => g.title));
-  // F-10 fix: get logout from React Context instead of window.__adminLogout
-  const { logout } = useAuth();
   // Hover/focus on a menu item starts loading that page's data, so the click usually lands on a
   // ready page. Same authenticated GET as the click itself (proxy-checked); pages only read on render.
   const router = useRouter();
@@ -86,30 +79,8 @@ export default function Sidebar() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setWide(savedWide);
       document.documentElement.classList.toggle('sidebar-narrow', !savedWide);
-      const savedTheme = localStorage.getItem('theme') || 'dark';
-      const isDarkTheme = savedTheme === 'dark';
-      setIsDark(isDarkTheme);
-      if (isDarkTheme) {
-        document.documentElement.classList.remove('light');
-      } else {
-        document.documentElement.classList.add('light');
-      }
     }
   }, []);
-
-  const toggleTheme = () => {
-    const newDark = !isDark;
-    setIsDark(newDark);
-    if (typeof window !== 'undefined') {
-      if (newDark) {
-        document.documentElement.classList.remove('light');
-        localStorage.setItem('theme', 'dark');
-      } else {
-        document.documentElement.classList.add('light');
-        localStorage.setItem('theme', 'light');
-      }
-    }
-  };
 
   const toggleWide = () => {
     const next = !wide;
@@ -131,10 +102,9 @@ export default function Sidebar() {
   const footerButton = 'h-8 rounded-[10px] flex items-center gap-2.5 transition-all cursor-pointer text-xs font-medium';
 
   return (
-    <aside className={`app-sidebar bg-surface-hover border-r border-sidebar-border flex flex-col h-screen fixed left-0 top-0 z-40 overflow-hidden ${wide ? 'items-stretch' : 'items-center'}`}>
+    <aside className={`app-sidebar flex flex-col h-screen fixed left-0 top-0 z-40 overflow-hidden ${wide ? 'items-stretch' : 'items-center'}`}>
       {/* Brand */}
-      {/* Fixed 64px so the divider below sits at a known height; <main> starts its content 16px under it. */}
-      <div className={`h-16 shrink-0 flex items-center ${wide ? 'px-2.5 gap-2' : 'justify-center'}`}>
+      <div className={`h-[var(--sidebar-brand-height)] shrink-0 flex items-center ${wide ? 'px-2.5 gap-2' : 'justify-center'}`}>
         {/* Imported (not /siddesh_logo.png) so it loads from /lms-admin-static and never needs /_next/image,
             which on www.thinksphere360.com belongs to the ThinkSpher360 site. */}
         <Image src={siddeshLogo} alt="Siddesh Logo" width={36} height={36} unoptimized className="w-9 h-9 shrink-0 object-contain rounded-lg" />
@@ -146,7 +116,7 @@ export default function Sidebar() {
         )}
       </div>
       {/* Divider between the brand and the menu */}
-      <div className={`border-b border-sidebar-border ${wide ? 'mx-2.5' : 'mx-2 self-stretch'}`} />
+      <div className={`sidebar-divider border-b border-sidebar-border ${wide ? 'mx-2.5' : 'mx-2 self-stretch'}`} />
 
       <nav className={`flex-1 w-full pt-4 pb-1 flex flex-col overflow-y-auto overflow-x-hidden ${wide ? 'px-2.5 gap-3' : 'px-0.5 gap-3'}`}>
         {groups.map((group, gi) => (
@@ -225,8 +195,9 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* Narrow / wide switch, theme and logout */}
-      <div className={`pb-3 pt-3 flex flex-col gap-1.5 border-t border-sidebar-border ${wide ? 'px-2.5' : 'items-center'}`}>
+      {/* Narrow / wide switch */}
+      <div className={`sidebar-divider border-b border-sidebar-border ${wide ? 'mx-2.5' : 'mx-2 self-stretch'}`} />
+      <div className={`pb-3 pt-3 flex flex-col gap-1.5 ${wide ? 'px-2.5' : 'items-center'}`}>
         <button
           type="button"
           onClick={toggleWide}
@@ -236,24 +207,6 @@ export default function Sidebar() {
         >
           {wide ? <PanelLeftClose className="w-4 h-4 shrink-0" /> : <PanelLeftOpen className="w-4 h-4 shrink-0" />}
           {wide && 'Collapse'}
-        </button>
-        <button
-          onClick={toggleTheme}
-          title={isDark ? 'Light Theme' : 'Dark Theme'}
-          aria-label={isDark ? 'Light Theme' : 'Dark Theme'}
-          className={`${footerButton} ${wide ? 'px-2.5 text-zinc-400 hover:text-foreground hover:bg-white/5' : 'w-8 justify-center bg-white/5 hover:bg-white/10 border border-sidebar-border'}`}
-        >
-          {isDark ? <Sun className="w-4 h-4 shrink-0 text-amber-500" /> : <Moon className="w-4 h-4 shrink-0 text-slate-800" />}
-          {wide && (isDark ? 'Light theme' : 'Dark theme')}
-        </button>
-        <button
-          onClick={logout}
-          title="Logout"
-          aria-label="Logout"
-          className={`${footerButton} text-rose-400 hover:text-rose-300 ${wide ? 'px-2.5 hover:bg-rose-500/10' : 'w-8 justify-center bg-rose-500/5 hover:bg-rose-500/10 border border-rose-500/15 hover:border-rose-500/25'}`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {wide && 'Logout'}
         </button>
       </div>
     </aside>
