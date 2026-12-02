@@ -7,6 +7,14 @@
   transition: left 0.2s ease;
 }
 
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .workspaceHeader {
+    background: color-mix(in srgb, var(--workspace-gutter) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+    backdrop-filter: blur(14px) saturate(125%);
+  }
+}
+
 :global(.light) .workspaceHeader :global(.text-rose-500) {
   color: #7e1735;
 }

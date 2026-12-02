@@ -48,21 +48,21 @@
 }
 
 :root.light {
-  /* Blue-slate surfaces, navy text and indigo selection states. */
-  --background: #f1f5fb;
-  --foreground: #152642;
+  /* Slate-blue navigation, porcelain surfaces and indigo selection states. */
+  --background: #f3f6fa;
+  --foreground: #16243a;
   --text-strong: var(--foreground);
-  --text-body: #30445f;
-  --text-muted: #4e607b;
+  --text-body: #34445b;
+  --text-muted: #4b5b72;
   --card: #ffffff;
-  --card-border: #bdcde1;
+  --card-border: #c8d3e2;
   --card-border-width: 1px;
   --card-shadow: none;
-  --surface-inset: #f3f7fc;
-  --surface-inset-border: #d5e0ed;
+  --surface-inset: #f4f7fb;
+  --surface-inset-border: #d7e0ec;
   --surface-inset-border-width: 1px;
   --surface-raised: var(--card);
-  --surface-hover: #eaf1fc;
+  --surface-hover: #edf3fc;
   --chip-solid: var(--card);
   --icon-surface: #f8faff;
   --icon-ring: var(--card-border);
@@ -80,21 +80,23 @@
   --chip-bg: var(--card);
   --chip-fg: var(--text-muted);
   --field-border: #8296b1;
-  --divider: #d8e2ef;
-  --sidebar: #A9A9A9;
+  --divider: #dde5ef;
+  --sidebar: #e3eaf4;
   --workspace-gutter: var(--sidebar);
-  --sidebar-border: #b9c9df;
+  --sidebar-border: #bcc9dc;
   --accent-violet: #4e46bc;
   --accent-blue: #1c55a6;
   --surface-popover: var(--card);
   --skeleton: var(--surface-inset-border);
-  --sidebar-hover: color-mix(in srgb, var(--sidebar) 76%, white);
-  --selection-bg: #d5def9;
+  --sidebar-hover: #d8e2f1;
+  --selection-bg: #d4def8;
   --selection-text: #342a90;
   --selection-border: #a5b2e4;
   --filter-capsule-bg: var(--selection-bg);
   --filter-capsule-border: var(--selection-border);
-  --table-header: #e9eff8;
+  --table-header: #e8eff8;
+  --table-body: #fcfdff;
+  --filter-bar-bg: #ebf1f9;
 }
 
 @theme {
@@ -418,7 +420,7 @@ body {
   padding-left: 10px;
 }
 .light .app-sidebar .sidebar-tree {
-  --tree-line: #555555;
+  --tree-line: #687b96;
 }
 .sidebar-tree-item {
   position: relative;
@@ -494,7 +496,7 @@ body {
 /* Open (wide) by default; .sidebar-narrow is the collapsed icon rail. */
 :root {
   --sidebar-width: 164px;
-  --sidebar-brand-height: 64px;
+  --sidebar-brand-height: 44.8px;
 }
 html.sidebar-narrow { --sidebar-width: 60px; }
 .app-sidebar {
@@ -503,7 +505,7 @@ html.sidebar-narrow { --sidebar-width: 60px; }
   transition: width 0.2s ease;
 }
 .app-content { margin-left: var(--sidebar-width); transition: margin-left 0.2s ease; }
-.light .app-content { background-color: #C0C0C0; }
+.light .app-content { background-color: var(--background); }
 
 /* Wide sidebar — icon and name in one row, category titles on the left */
 .sidebar-row {
@@ -515,18 +517,12 @@ html.sidebar-narrow { --sidebar-width: 60px; }
 .sidebar-row-active:hover { background-color: rgba(255, 255, 255, 0.08); color: #ffffff; }
 .sidebar-row-active .sidebar-row-icon { color: var(--accent-violet); }
 .light .sidebar-row { color: var(--text-body); }
-.light .app-sidebar {
-  --text-body: #000000;
-  --text-muted: var(--text-body);
-  --text-strong: var(--text-body);
-  --sidebar-border: #858b96;
-}
 .light .app-sidebar .sidebar-divider {
-  border-bottom-color: #000000;
+  border-bottom-color: var(--sidebar-border);
 }
 .light .sidebar-row:hover { background-color: var(--sidebar-hover); color: var(--text-strong); }
 .light .sidebar-row-active,
-.light .sidebar-row-active:hover { background-color: var(--selection-bg); color: var(--text-body); box-shadow: 0 1px 3px rgb(37 52 111 / 12%); }
+.light .sidebar-row-active:hover { background-color: var(--selection-bg); color: var(--selection-text); box-shadow: 0 1px 3px rgb(37 52 111 / 12%); }
 
 /* Sidebar Rail — icon on top, name below; active item = white icon chip only */
 .sidebar-rail-item {
@@ -563,7 +559,7 @@ html.sidebar-narrow { --sidebar-width: 60px; }
 }
 .light .sidebar-rail-item-active,
 .light .sidebar-rail-item-active:hover {
-  color: var(--text-body);
+  color: var(--selection-text);
 }
 .light .sidebar-rail-item-active .sidebar-rail-icon,
 .light .sidebar-rail-item-active:hover .sidebar-rail-icon {
@@ -765,10 +761,15 @@ select option {
   background-color: var(--sidebar-hover) !important;
 }
 
-.light .data-table-rich th,
+.light .data-table thead th,
 .light .ui-table thead th {
   background-color: var(--table-header);
   color: var(--text-body);
+}
+
+.light .data-table tbody,
+.light .ui-table tbody td {
+  background-color: var(--table-body);
 }
 
 .light :is(.text-emerald-400, .text-emerald-500, .text-emerald-600) { color: #05634e; }

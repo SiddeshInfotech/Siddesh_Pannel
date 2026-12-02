@@ -5,6 +5,10 @@ import { Search } from 'lucide-react';
 import ScrollableTabs from './ScrollableTabs';
 import styles from './FilterBar.module.css';
 
+export const filterBarClass = `${styles.bar} ${styles.row} border-y border-transparent bg-[linear-gradient(90deg,transparent,var(--filter-bar-bg,var(--surface-hover))_8%,var(--filter-bar-bg,var(--surface-hover))_92%,transparent)] [border-image:linear-gradient(90deg,transparent,var(--sidebar-border)_8%,var(--sidebar-border)_92%,transparent)_1]`;
+
+export const filterCapsuleClass = 'pointer-events-none absolute -z-10 left-0 right-full h-7 rounded-full [--capsule-fill:var(--filter-capsule-bg,color-mix(in_srgb,var(--foreground)_9%,var(--background)))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--capsule-fill),white_12%),var(--capsule-fill))] shadow-[inset_0_0_0_1px_var(--filter-capsule-border,var(--field-border)),0_1px_3px_rgb(0_0_0/0.1)] transition-[left,right] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[sweep=left]:[transition-duration:95ms,175ms] data-[sweep=right]:[transition-duration:175ms,95ms] motion-reduce:transition-none';
+
 export default function FilterBar({ tabs, children, ref, inlineMenus }: {
   tabs: ReactNode;
   children?: ReactNode;
@@ -12,7 +16,7 @@ export default function FilterBar({ tabs, children, ref, inlineMenus }: {
   inlineMenus?: boolean;
 }) {
   return (
-    <div ref={ref} className={`${styles.bar} ${styles.row}${inlineMenus ? ` ${styles.inlineMenus}` : ''}`}>
+    <div ref={ref} className={`${filterBarClass}${inlineMenus ? ` ${styles.inlineMenus}` : ''}`}>
       {tabs}
       {children && <div className={styles.actions}>
         {children}
@@ -149,7 +153,7 @@ export function FloatingTabs({ label, children, selected, menuOpen, onScroll }: 
         className="relative isolate flex w-max items-center px-1 py-px"
         {...trackEvents}
       >
-        <span ref={capsuleRef} aria-hidden="true" className={styles.capsule} />
+        <span ref={capsuleRef} aria-hidden="true" className={filterCapsuleClass} />
         {children}
       </div>
     </ScrollableTabs>

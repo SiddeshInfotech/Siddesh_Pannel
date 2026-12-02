@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import EntityAvatar from '@/components/EntityAvatar';
 import ScrollableTabs from '@/components/ScrollableTabs';
-import { FilterSearch, useFilterCapsule } from '@/components/FilterBar';
+import { FilterSearch, filterBarClass, filterCapsuleClass, useFilterCapsule } from '@/components/FilterBar';
 import filterStyles from '@/components/FilterBar.module.css';
 import ProductTypeMenu from '@/components/ProductTypeMenu';
 import GlassCard from '@/components/GlassCard';
@@ -625,7 +625,7 @@ export default function KeysClient({ schools, keys, vendors, parents, panel }: K
           </StatChips>
         </div>
 
-        <div ref={filterBarRef} className={`${filterStyles.bar} ${filterStyles.row}`}>
+        <div ref={filterBarRef} className={filterBarClass}>
           <ScrollableTabs className={filterStyles.tabs} onScroll={closeProductMenu}>
             <div
               role="group"
@@ -633,7 +633,7 @@ export default function KeysClient({ schools, keys, vendors, parents, panel }: K
               className="relative isolate flex w-max items-center px-1 py-px"
               {...trackEvents}
             >
-              <span ref={capsuleRef} aria-hidden="true" className={filterStyles.capsule} />
+              <span ref={capsuleRef} aria-hidden="true" className={filterCapsuleClass} />
               <button type="button" onClick={() => { setFilterEntityType('all'); setFilterSchoolId('all'); setStatusFilter('All'); setFilterProductId('all'); }}
                 aria-pressed={selectedFilter === 'all'} className={`filter-tab ${selectedFilter === 'all' ? filterStyles.selected : ''}`}>
                 All <span className="filter-tab-count">{searchedKeys.length}</span>
